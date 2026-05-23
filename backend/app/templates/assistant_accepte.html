@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Votre demande a été acceptée</title>
+  <style>
+    body { margin: 0; padding: 0; background: #f1f5f9; font-family: 'Segoe UI', sans-serif; }
+    .wrapper { max-width: 580px; margin: 40px auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.07); }
+    .header { background: linear-gradient(135deg, #0ea5e9, #0369a1); padding: 40px 32px; text-align: center; }
+    .header h1 { color: #fff; margin: 0; font-size: 24px; font-weight: 700; }
+    .header p  { color: #bae6fd; margin: 8px 0 0; font-size: 14px; }
+    .body { padding: 36px 32px; }
+    .body p { color: #475569; font-size: 15px; line-height: 1.7; margin: 0 0 16px; }
+    .credentials { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 12px; padding: 24px; margin: 24px 0; }
+    .credentials h3 { color: #0369a1; margin: 0 0 16px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .cred-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e0f2fe; }
+    .cred-row:last-child { border-bottom: none; }
+    .cred-label { color: #64748b; font-size: 13px; }
+    .cred-value { color: #0f172a; font-weight: 600; font-size: 14px; font-family: monospace; background: #e0f2fe; padding: 4px 10px; border-radius: 6px; }
+    .warning { background: #fef9c3; border-left: 4px solid #eab308; padding: 14px 18px; border-radius: 8px; margin: 20px 0; }
+    .warning p { color: #713f12; font-size: 13px; margin: 0; }
+    .btn { display: block; width: fit-content; margin: 28px auto 0; background: #0ea5e9; color: #fff; text-decoration: none; padding: 14px 32px; border-radius: 10px; font-weight: 600; font-size: 15px; }
+    .footer { background: #f8fafc; padding: 20px 32px; text-align: center; }
+    .footer p { color: #94a3b8; font-size: 12px; margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="header">
+      <h1>🎉 Bienvenue dans l'équipe !</h1>
+      <p>NavinMed — Plateforme médicale intelligente</p>
+    </div>
+    <div class="body">
+      <p>Bonjour <strong>{{ prenom }} {{ nom }}</strong>,</p>
+      <p>
+        Votre demande a été acceptée par <strong>{{ nom_docteur }}</strong>.
+        Vous faites maintenant partie de son équipe en tant qu'assistant(e) médical(e).
+      </p>
+      <p>Voici vos identifiants de connexion générés automatiquement :</p>
+
+      <div class="credentials">
+        <h3>🔐 Vos accès NavinMed</h3>
+        <div class="cred-row">
+          <span class="cred-label">Email</span>
+          <span class="cred-value">{{ email }}</span>
+        </div>
+        <div class="cred-row">
+          <span class="cred-label">Mot de passe</span>
+          <span class="cred-value">{{ mot_de_passe }}</span>
+        </div>
+      </div>
+
+      <div class="warning">
+        <p>⚠️ Pour votre sécurité, vous ne pouvez pas changer de mot de passe.</p>
+      </div>
+
+      <p>
+        Votre accès dépend du mode activé par votre médecin. Si vous ne pouvez pas vous connecter,
+        contactez directement <strong>{{ nom_docteur }}</strong>.
+      </p>
+
+      <a href="{{ login_link }}" class="btn">Se connecter à NavinMed</a>
+    </div>
+    <div class="footer">
+      <p>© NavinMed — Cet email est généré automatiquement, merci de ne pas y répondre.</p>
+    </div>
+  </div>
+</body>
+</html>

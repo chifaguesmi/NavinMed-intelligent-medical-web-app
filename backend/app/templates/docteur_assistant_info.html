@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f4f4; margin: 0; padding: 20px; }
+    .container { background: #ffffff; max-width: 600px; margin: auto; border-radius: 8px; padding: 30px; }
+    h2 { color: #2c3e50; }
+    .info-box { background: #f0f4ff; border-left: 4px solid #3b82f6; padding: 15px; border-radius: 4px; margin: 20px 0; }
+    .info-box p { margin: 5px 0; }
+    .footer { margin-top: 30px; font-size: 12px; color: #999; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Bonjour Dr. {{ prenom_docteur }} {{ nom_docteur }},</h2>
+    <p>
+      Vous avez accepté <strong>{{ prenom_assistant }} {{ nom_assistant }}</strong>
+      dans votre équipe. Voici ses identifiants de connexion générés automatiquement :
+    </p>
+    <div class="info-box">
+      <p><strong>Email :</strong> {{ email_assistant }}</p>
+      <p><strong>Mot de passe temporaire :</strong> {{ mot_de_passe }}</p>
+    </div>
+    <p>Nous vous recommandons de lui transmettre ces informations en toute sécurité.</p>
+    <p>Cordialement,<br><strong>L'équipe NavinMed</strong></p>
+    <div class="footer">Cet email a été généré automatiquement, merci de ne pas y répondre.</div>
+  </div>
+</body>
+</html>

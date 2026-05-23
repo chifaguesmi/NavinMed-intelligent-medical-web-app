@@ -1,0 +1,310 @@
+@import "leaflet/dist/leaflet.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+/* stylelint-enable no-unknown-at-rules */
+
+html {
+  scroll-behavior: smooth;
+}
+
+:root {
+  --navin-primary: #1B3A6B;
+  --navin-secondary: #162f58;
+  --navin-accent: #3B82F6;
+  --navin-dark: #0f2444;
+  --navin-muted: #bfdbfe;
+  --navin-light: #EEF4FB;
+}
+
+
+@layer base {
+  body {
+    /* stylelint-disable-next-line no-unknown-at-rules */
+    @apply bg-slate-50 text-slate-900 antialiased;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    /* stylelint-disable-next-line no-unknown-at-rules */
+    @apply font-semibold text-slate-900;
+  }
+}
+
+@layer components {
+
+  /* ===============================
+     BUTTONS
+  =============================== */
+
+  .btn-navin {
+    /* stylelint-disable-next-line no-unknown-at-rules */
+    @apply inline-flex items-center justify-center rounded-lg bg-navin-primary px-4 py-2.5 font-medium text-white transition-all duration-200 hover:bg-navin-secondary focus:outline-none focus:ring-2 focus:ring-navin-accent focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-navin-outline {
+    @apply inline-flex items-center justify-center rounded-xl px-5 py-2.5 font-semibold border border-slate-300 bg-white text-slate-700 transition-all duration-200 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-navin-accent focus:ring-offset-2;
+  }
+
+  /* ===============================
+     CARDS
+  =============================== */
+
+  .card-navin {
+    @apply rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all duration-200 hover:shadow-md;
+  }
+
+  .card-navin-elevated {
+    @apply rounded-xl border border-slate-200 bg-white p-6 shadow-md transition-all duration-200 hover:shadow-lg;
+  }
+
+  /* ===============================
+     INPUTS (amélioré pour profile)
+  =============================== */
+
+  .input-navin {
+    @apply w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-semibold text-slate-900 placeholder-slate-400 transition-all duration-200 focus:bg-white focus:border-navin-primary focus:outline-none focus:ring-2 focus:ring-navin-accent disabled:bg-slate-100 disabled:cursor-not-allowed;
+  }
+  .select-navin {
+  @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-navin-primary focus:border-transparent transition-all cursor-pointer hover:border-navin-primary;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231B3A6B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 40px;
+}
+
+.select-navin:disabled {
+  @apply bg-slate-50 text-slate-300 cursor-not-allowed border-slate-100;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+  /* ===============================
+     BADGES
+  =============================== */
+
+  .badge-navin-primary {
+    @apply inline-flex items-center rounded-full bg-navin-primary px-3 py-1 text-xs font-medium text-white;
+  }
+
+  /* ===============================
+     DIVIDER
+  =============================== */
+
+  .divider-navin {
+    @apply h-px bg-slate-200;
+  }
+}
+
+/* ===============================
+   SIGN IN PAGE
+=============================== */
+
+.login-container {
+  @apply min-h-screen bg-navin-light flex items-center justify-center px-4;
+}
+
+.login-card {
+  @apply bg-white rounded-2xl shadow-lg border border-slate-200 p-8 w-full max-w-md;
+}
+
+.login-header {
+  @apply text-center mb-8;
+}
+
+.login-title {
+  @apply text-3xl font-bold text-navin-dark;
+}
+
+.login-subtitle {
+  @apply text-slate-500 text-sm mt-1;
+}
+
+.login-form {
+  @apply space-y-5;
+}
+
+.form-group {
+  @apply flex flex-col gap-1.5;
+}
+
+.form-label {
+  @apply text-sm font-medium text-slate-700;
+}
+
+.form-input {
+  @apply input-navin;
+}
+
+.password-group {
+  @apply flex flex-col gap-1.5;
+}
+
+.password-wrapper {
+  @apply relative;
+}
+
+.password-wrapper .form-input {
+  @apply pr-10;
+}
+
+.password-icon {
+  @apply absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 cursor-pointer hover:text-navin-primary transition-colors;
+}
+
+.forgot-link {
+  @apply text-right;
+}
+
+.forgot-link a {
+  @apply text-sm text-navin-primary hover:underline font-medium;
+}
+
+.btn-primary {
+  @apply btn-navin w-full justify-center py-3 text-base;
+}
+
+.login-footer {
+  @apply mt-6 text-center space-y-2 text-sm text-slate-500;
+}
+
+.login-footer a {
+  @apply text-navin-primary font-medium hover:underline;
+}
+/* ===============================
+   INSCRIPTION PAGE
+=============================== */
+
+.auth-page-container {
+  @apply min-h-screen bg-navin-light flex items-center justify-center px-4 py-12;
+}
+
+.auth-card {
+  @apply w-full max-w-xl;
+}
+
+.auth-header {
+  @apply text-center mb-8;
+}
+
+.auth-title {
+  @apply text-3xl font-bold text-navin-dark;
+}
+
+.auth-subtitle {
+  @apply text-slate-500 text-sm mt-2 leading-relaxed;
+}
+
+.auth-form {
+  @apply space-y-5;
+}
+
+.auth-grid-2 {
+  @apply grid grid-cols-2 gap-4;
+}
+
+.auth-grid-3 {
+  @apply grid grid-cols-3 gap-3 mt-2;
+}
+
+.auth-input-group {
+  @apply flex flex-col gap-1.5;
+}
+
+.auth-relative {
+  @apply relative;
+}
+
+.auth-icon-left {
+  @apply absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 pointer-events-none;
+}
+
+.auth-input-left {
+  @apply pl-10;
+}
+
+.auth-input-right {
+  @apply pr-10;
+}
+
+.auth-icon-right-btn {
+  @apply absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-navin-primary transition-colors;
+}
+
+/* Role cards */
+.role-card-base {
+  @apply flex flex-col gap-1 p-3 rounded-xl border-2 border-slate-200 bg-white text-left transition-all hover:border-navin-primary cursor-pointer;
+}
+
+.role-card-active {
+  @apply border-navin-primary bg-navin-light;
+}
+
+.role-header {
+  @apply flex items-center gap-2;
+}
+
+.role-title {
+  @apply font-semibold text-sm text-navin-dark;
+}
+
+.role-desc {
+  @apply text-xs text-slate-400;
+}
+
+/* Autocomplete */
+.autocomplete-dropdown {
+  @apply absolute z-50 top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden;
+}
+
+.autocomplete-item {
+  @apply px-4 py-2.5 text-sm text-slate-700 hover:bg-navin-light hover:text-navin-primary cursor-pointer transition-colors;
+}
+
+/* Password meter */
+.password-meter {
+  @apply mt-3 space-y-2;
+}
+
+.bars-container {
+  @apply flex gap-1.5;
+}
+
+.pwd-bar {
+  @apply h-1.5 flex-1 rounded-full transition-all duration-300;
+}
+
+.bar-empty {
+  @apply bg-slate-200;
+}
+
+.bar-weak {
+  @apply bg-red-400;
+}
+
+.bar-fair {
+  @apply bg-yellow-400;
+}
+
+.bar-good {
+  @apply bg-green-500;
+}
+
+.rules-grid {
+  @apply grid grid-cols-2 gap-1.5;
+}
+
+.pwd-rule {
+  @apply flex items-center gap-1.5 text-xs text-slate-400 transition-colors;
+}
+
+.pwd-rule-valid {
+  @apply text-green-600;
+}
+
+.icon-sm {
+  @apply w-3.5 h-3.5 flex-shrink-0;
+}
+@keyframes scrollLeft {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
