@@ -27,8 +27,10 @@ export const rendezVousService = {
     return response.data;
   },
 
-  updateStatut: async (rdv_id: string, statut: string) => {
-    const response = await api.patch(`/rendez-vous/${rdv_id}/statut?statut=${statut}`);
+  updateStatut: async (rdv_id: string, statut: string, motif?: string) => {
+    const params = new URLSearchParams({ statut });
+    if (motif) params.append("motif", motif);
+    const response = await api.patch(`/rendez-vous/${rdv_id}/statut?${params.toString()}`);
     return response.data;
   },
 
@@ -37,3 +39,10 @@ export const rendezVousService = {
     return response.data;
   },
 };
+
+
+
+
+
+
+

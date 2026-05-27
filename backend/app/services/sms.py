@@ -112,19 +112,37 @@ def send_sms_confirmation(
     nom_docteur: str,
     date_heure: str,
     confirmation_url: str,
-    telephone_assistante: str,
+    telephone_contact: str,
+    contact_label: str,
 ) -> dict:
     """
-    SMS sent when an appointment is confirmed.
-
-    The patient cannot cancel online. The confirmation link is only for
-    viewing and printing the appointment confirmation.
+    SMS envoyé lors de la confirmation du rendez-vous.
     """
+
     message = (
-        f"NavinMed : Votre rendez-vous du {date_heure} avec {nom_docteur} est confirmé.\n\n"
-        f"Pour annuler ou modifier votre rendez-vous, veuillez appeler l'assistante au "
-        f"{telephone_assistante}.\n\n"
-        f"Veuillez consulter et imprimer votre confirmation ici : {confirmation_url}"
+        f"Bonjour {nom_patient}, votre rendez-vous avec {nom_docteur} "
+        f"est confirmé pour le {date_heure}.\n\n"
+        f"Pour annuler ou modifier votre rendez-vous, veuillez contacter "
+        f"{contact_label} au {telephone_contact}.\n\n"
+        f"NavinMed"
     )
 
+    return send_sms(to_number=telephone, message=message)
+
+def send_sms_cancellation(
+    telephone: str,
+    nom_patient: str,
+    nom_docteur: str,
+    date_heure: str,
+    telephone_contact: str,
+    contact_label: str,
+) -> dict:
+    """SMS d'annulation du rendez-vous"""
+    message = (
+        f"Bonjour {nom_patient}, votre rendez-vous avec {nom_docteur} "
+        f"du {date_heure} a été annulé.\n\n"
+        f"Pour prendre un nouveau rendez-vous, veuillez contacter "
+        f"{contact_label} au {telephone_contact}.\n\n"
+        f"NavinMed"
+    )
     return send_sms(to_number=telephone, message=message)

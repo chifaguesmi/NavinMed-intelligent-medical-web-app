@@ -268,6 +268,7 @@ export default function DoctorsSection() {
 
                   <button
                     onClick={() => {
+                      localStorage.setItem("rdv_gouvernorat", doctor.ordre || "");
                       window.location.href = `/?specialite=${encodeURIComponent(doctor.specialite)}&docteurId=${doctor.id}#appointment`;
                     }}
                     className="btn-navin w-full justify-center mt-2 text-sm">

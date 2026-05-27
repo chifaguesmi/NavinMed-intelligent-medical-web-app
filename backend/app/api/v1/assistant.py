@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from typing import List
 from pathlib import Path
 from pydantic import BaseModel, EmailStr
+from app.models.message import Message
 import uuid
 import secrets
 import string
@@ -34,6 +35,8 @@ def _assert_can_access_assistant(current_user: dict, assistant: Assistant):
     if role == "DOCTEUR" and str(assistant.doctor_related_id) == str(current_user["user_id"]):
         return
     if role == "ASSISTANT" and str(assistant.id) == str(current_user["user_id"]):
+        return
+    if role == "ADMIN":  # ✅ Les ADMINs peuvent accéder à tous
         return
     raise HTTPException(status_code=403, detail="Accès refusé.")
 
@@ -160,7 +163,7 @@ async def ajouter_secretaire(
     ))
 
     db.commit()
-    logger.info(f"✅ Secrétaire {data.email} créée par Dr. {docteur_user.nom}")
+    logger.info(f" Secrétaire {data.email} créée par Dr. {docteur_user.nom}")
 
     # ── Emails ─────────────────────────────────────────────────────────────
     try:
@@ -173,7 +176,7 @@ async def ajouter_secretaire(
         )
         logger.info(f"📧 Email accès envoyé à la secrétaire {data.email}")
     except Exception as e:
-        logger.error(f"❌ Échec email secrétaire {data.email}: {e}")
+        logger.error(f" Échec email secrétaire {data.email}: {e}")
 
     try:
         await send_docteur_assistant_info_email(
@@ -187,7 +190,7 @@ async def ajouter_secretaire(
         )
         logger.info(f"📧 Email confirmation envoyé au médecin {docteur_user.email}")
     except Exception as e:
-        logger.error(f"❌ Échec email médecin {docteur_user.email}: {e}")
+        logger.error(f" Échec email médecin {docteur_user.email}: {e}")
 
     return {
         "message": f"Secrétaire {data.prenom} {data.nom} ajoutée avec succès.",
@@ -228,8 +231,32 @@ def update_statut(
 def get_assistants_by_docteur(
     docteur_id: UUID,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(require_role("ASSISTANT", "DOCTEUR")),
+    current_user: dict = Depends(require_role("ASSISTANT", "DOCTEUR", "ADMIN")),  # ✅ AJOUT : ADMIN
 ):
+    # ✅ Les ADMINs peuvent accéder à tous les assistants
+    if current_user["role"].upper() == "ADMIN":
+        assistants = db.query(Assistant).filter(
+            Assistant.doctor_related_id == docteur_id
+        ).all()
+        result = []
+        for assistant in assistants:
+            utilisateur = db.query(Utilisateur).filter(Utilisateur.id == assistant.id).first()
+            if not utilisateur:
+                continue
+            photo_url = utilisateur.avatar_url if utilisateur.avatar_url else None
+            result.append(AssistantProfil(
+                id=assistant.id,
+                nom=utilisateur.nom,
+                prenom=utilisateur.prenom,
+                email=utilisateur.email,
+                specialite=assistant.specialite,
+                doctor_related_id=assistant.doctor_related_id,
+                statut=assistant.statut,
+                avatar_url=photo_url,
+            ))
+        return result
+
+    # Logique originale pour DOCTEUR et ASSISTANT
     if current_user["role"].upper() == "DOCTEUR" and str(current_user["user_id"]) != str(docteur_id):
         raise HTTPException(status_code=403, detail="Accès refusé.")
     if current_user["role"].upper() == "ASSISTANT":
@@ -271,7 +298,7 @@ def get_assistants_by_docteur(
 def get_profil(
     assistant_id: UUID,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(require_role("ASSISTANT", "DOCTEUR")),
+    current_user: dict = Depends(require_role("ASSISTANT", "DOCTEUR", "ADMIN")),  # ✅ AJOUT : ADMIN
 ):
     assistant = db.query(Assistant).filter(Assistant.id == assistant_id).first()
     if not assistant:
@@ -358,7 +385,7 @@ async def upload_photo_profil(
     assistant_id: UUID,
     photo: UploadFile = File(...),
     db: Session = Depends(get_db),
-    current_user: dict = Depends(require_role("ASSISTANT", "DOCTEUR")),
+    current_user: dict = Depends(require_role("ASSISTANT", "DOCTEUR", "ADMIN")),  # ✅ AJOUT : ADMIN
 ):
     from app.core.supabase import upload_photo_profil as supabase_upload
 
@@ -436,7 +463,7 @@ async def reset_assistant_password(
 def delete_assistant(
     assistant_id: UUID,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(require_role("ASSISTANT", "DOCTEUR")),
+    current_user: dict = Depends(require_role("ASSISTANT", "DOCTEUR", "ADMIN")),
 ):
     assistant = db.query(Assistant).filter(Assistant.id == assistant_id).first()
     if not assistant:
@@ -447,9 +474,21 @@ def delete_assistant(
     if not utilisateur:
         raise HTTPException(status_code=404, detail="Utilisateur introuvable")
 
+    # ✅ CORRECTION : Supprimer TOUTES les dépendances AVANT de supprimer l'utilisateur
+
+    # 1. Notifications où cet assistant est destinataire
+    db.query(Notification).filter(Notification.recipient_id == assistant_id).delete(synchronize_session=False)
+
+    # 2. Messages où cet assistant est destinataire OU expéditeur
+    db.query(Message).filter(
+        (Message.recipient_id == assistant_id) | (Message.sender_id == assistant_id)
+    ).delete(synchronize_session=False)
+
+    # 3. Nettoyer les fichiers
     for old_file in UPLOAD_DIR.glob(f"assistant_{assistant_id}_*.*"):
         old_file.unlink(missing_ok=True)
 
+    # 4. Maintenant supprimer l'utilisateur
     db.delete(utilisateur)
     db.commit()
 

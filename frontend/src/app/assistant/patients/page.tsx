@@ -24,6 +24,7 @@ type Patient = {
   id: string;
   name: string;
   age: number;
+  dateNaissance: string;
   lastVisit: string;
   telephone: string;
   email: string;
@@ -99,8 +100,9 @@ export default function AssistantePatientsPage() {
           id: p.id,
           name: `${p.prenom ?? ""} ${p.nom ?? ""}`.trim() || "Patient",
           age: p.age ?? 0,
+          dateNaissance: p.date_naissance ?? "Non renseignée",
           lastVisit: p.derniere_visite ?? "Non renseignée",
-          telephone: p.telephone ?? "Non renseigné",
+          telephone: p.numero_telephone ?? "Non renseigné",
           email: p.email ?? "Non renseigné",
           followUpStatus: p.statut ?? "Suivi régulier",
           followUpTone: p.statut === "Suivi urgent" ? "danger" : p.statut === "À surveiller" ? "warning" : "success",
@@ -132,7 +134,6 @@ export default function AssistantePatientsPage() {
   }, [query, activeFilter, patients]);
 
   return (
-
     <div className="flex min-h-screen bg-slate-50">
       <SidebarAssistante />
       <main className="ml-60 flex-1 p-8">
@@ -264,7 +265,7 @@ export default function AssistantePatientsPage() {
                   key={p.id}
                   className="flex items-center justify-between px-6 py-4 hover:bg-slate-50 transition-colors"
                 >
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-4 flex-1">
                     <div className="w-10 h-10 rounded-full bg-navin-light flex items-center justify-center flex-shrink-0">
                       <span className="text-sm font-bold text-navin-primary">
                         {p.name
@@ -274,30 +275,51 @@ export default function AssistantePatientsPage() {
                           .slice(0, 2)}
                       </span>
                     </div>
-                    <div>
-                      <div className="flex items-center gap-3">
+                    
+                    <div className="flex-1">
+                      {/* ✅ Nom + Statut */}
+                      <div className="flex items-center gap-3 mb-2">
                         <p className="text-sm font-bold text-slate-700">
                           {p.name}
                         </p>
-                        <span className="text-xs text-slate-400">
-                          {p.age} ans
-                        </span>
                         <span
                           className={`text-xs font-semibold px-2 py-0.5 rounded-full ${TONE_BADGE[p.followUpTone]}`}
                         >
                           {p.followUpStatus}
                         </span>
                       </div>
+                      
+                      {/* ✅ Date de naissance + Email + Téléphone (principales infos) */}
+                      <div className="flex items-center gap-4 flex-wrap">
+                        {p.dateNaissance && p.dateNaissance !== "Non renseignée" && (
+                          <span className="flex items-center gap-1 text-xs text-slate-500">
+                            <Calendar size={12} /> 
+                            <span className="font-medium">Né(e) le :</span> {p.dateNaissance}
+                          </span>
+                        )}
+                        
+                        {p.email && p.email !== "Non renseigné" && (
+                          <span className="flex items-center gap-1 text-xs text-slate-500">
+                            <Mail size={12} /> 
+                            <span className="font-medium">Email :</span> {p.email}
+                          </span>
+                        )}
+                        
+                        {p.telephone && p.telephone !== "Non renseigné" && (
+                          <span className="flex items-center gap-1 text-xs text-slate-500">
+                            <Phone size={12} />
+                            <span className="font-medium">Tel :</span> {p.telephone}
+                          </span>
+                        )}
+                      </div>
+                      
+                      {/* ✅ Infos supplémentaires (dernière visite) */}
                       <div className="flex items-center gap-4 mt-1">
-                        <span className="flex items-center gap-1 text-xs text-slate-400">
-                          <Phone size={11} /> {p.telephone}
-                        </span>
-                        <span className="flex items-center gap-1 text-xs text-slate-400">
-                          <Mail size={11} /> {p.email}
-                        </span>
-                        <span className="flex items-center gap-1 text-xs text-slate-400">
-                          <Calendar size={11} /> Dernière visite : {p.lastVisit}
-                        </span>
+                        {p.lastVisit && p.lastVisit !== "Non renseignée" && (
+                          <span className="flex items-center gap-1 text-xs text-slate-400">
+                            <Calendar size={11} /> Visite : {p.lastVisit}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -322,5 +344,5 @@ export default function AssistantePatientsPage() {
       </main>
       <MessagesPanel />
     </div>
- );
+  );
 }

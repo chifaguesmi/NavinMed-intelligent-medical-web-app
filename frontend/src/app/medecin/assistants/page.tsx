@@ -9,7 +9,7 @@ import AjouterSecretaireModal from "@/components/assistants/AjouterSecretaireMod
 import {
   Users, LayoutGrid, List, Search, Trash2,
   Mail, Phone, CheckCircle, PauseCircle, Loader2, Eye,
-  UserPlus, KeyRound, PlayCircle,
+  UserPlus, PlayCircle,
 } from "lucide-react";
 import { authService } from "@/services/auth.service";
 import api from "@/lib/api";
@@ -125,7 +125,7 @@ export default function AssistantsPage() {
   const toggleSuspend = async (a: Assistant) => {
     const newStatut = a.statut === "ACTIF" ? "SUSPENDU" : "ACTIF";
     const label     = a.statut === "ACTIF" ? "suspendu" : "réactivé";
-   setActionLoading(a.id);
+    setActionLoading(a.id);
     try {
       await api.patch(`/assistants/${a.id}/statut`, { statut: newStatut });
       setAssistants(prev =>
@@ -134,20 +134,6 @@ export default function AssistantsPage() {
       showToast("success", `${a.prenom} ${a.nom} ${label} avec succès.`);
     } catch {
       showToast("error", "Erreur lors du changement de statut.");
-    } finally {
-      setActionLoading(null);
-   }
-  };
-
-  // ── Reset password ────────────────────────────────────────────────────────
-  const resetPassword = async (a: Assistant) => {
-    if (!confirm(`Réinitialiser le mot de passe de ${a.prenom} ${a.nom} ? Un email lui sera envoyé.`)) return;
-    setActionLoading(`pwd-${a.id}`);
-    try {
-      await api.post(`/assistants/${a.id}/reset-password`);
-      showToast("success", `Nouveau mot de passe envoyé à ${a.email}.`);
-    } catch {
-      showToast("error", "Erreur lors de la réinitialisation.");
     } finally {
       setActionLoading(null);
     }
@@ -175,7 +161,7 @@ export default function AssistantsPage() {
     return matchSearch && matchStatut;
   });
 
-  // ── Stats ─────────────────────────────────────────────────────────────────
+  // ── Stats ─────────────────────────────────────────────────────────────
   const stats = [
     {
       label: "Total", icon: Users, color: "border-l-navin-primary",
@@ -197,9 +183,8 @@ export default function AssistantsPage() {
   // ── Action buttons (shared between cards and table) ───────────────────────
   const ActionButtons = ({ a, compact = false }: { a: Assistant; compact?: boolean }) => {
     const isSuspending  = actionLoading === a.id;
-    const isResetting   = actionLoading === `pwd-${a.id}`;
     const isDeleting    = actionLoading === `del-${a.id}`;
-    const anyLoading    = isSuspending || isResetting || isDeleting;
+    const anyLoading    = isSuspending || isDeleting;
 
     const btnBase = compact
       ? "w-8 h-8 rounded-lg flex items-center justify-center transition-colors disabled:opacity-40"
@@ -214,18 +199,6 @@ export default function AssistantsPage() {
           title="Voir le profil"
         >
           <Eye size={14} />
-        </button>
-
-        {/* Reset password */}
-        <button
-          onClick={() => resetPassword(a)}
-          disabled={anyLoading}
-          className={`${btnBase} text-slate-400 hover:bg-blue-50 hover:text-blue-500`}
-          title="Réinitialiser le mot de passe"
-        >
-          {isResetting
-            ? <Loader2 size={14} className="animate-spin" />
-            : <KeyRound size={14} />}
         </button>
 
         {/* Suspend / Reactivate */}

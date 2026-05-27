@@ -8,7 +8,7 @@ import NotificationPanel from "@/components/ui/NotificationPanel";
 import {
   Users, CalendarCheck, Clock, CheckCircle, AlertCircle,
   ChevronRight, ClipboardList, CheckSquare, Square,
-  BellRing, Plus, X, User
+  Plus, X, User
 } from "lucide-react";
 import MessagesPanel from "@/components/ui/MessagesPanel";
 import api from "@/lib/api";
@@ -32,22 +32,6 @@ const STATUT_ICONS: Record<StatutRDV, React.ReactNode> = {
   CONFIRME:   <CheckCircle size={12} className="text-green-600" />,
   EN_ATTENTE: <Clock size={12} className="text-orange-500" />,
   ANNULE:     <AlertCircle size={12} className="text-red-500" />,
-};
-
-const timeAgo = (dateStr: string): string => {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "à l'instant";
-  if (mins < 60) return `il y a ${mins} min`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `il y a ${hrs}h`;
-  return `il y a ${Math.floor(hrs / 24)}j`;
-};
-
-const NOTIF_CONFIG: Record<string, { color: string; icon: React.ReactNode }> = {
-  REPONSE_DEMANDE_ASSISTANT: { color: "bg-green-100 text-green-600",   icon: <CheckCircle size={12} /> },
-  DEMANDE_ASSISTANT:         { color: "bg-orange-100 text-orange-600", icon: <Clock size={12} /> },
-  MESSAGE:                   { color: "bg-blue-100 text-blue-600",     icon: <BellRing size={12} /> },
 };
 
 // ── Modal ajout tâche ──────────────────────────────────────────────────────────
@@ -138,7 +122,6 @@ export default function AssistanteDashboard() {
   const [totalPatients, setTotalPatients]   = useState(0);
   const [rdvsEnAttente, setRdvsEnAttente]   = useState(0);
   const [patientsRecents, setPatientsRecents] = useState<any[]>([]);
-  const [notifications, setNotifications]   = useState<any[]>([]);
   const [loading, setLoading]           = useState(true);
   const [errorMsg, setErrorMsg]         = useState<string | null>(null);
 
@@ -207,15 +190,6 @@ export default function AssistanteDashboard() {
             initials: `${p.prenom?.[0] ?? ""}${p.nom?.[0] ?? ""}`.toUpperCase(),
           }))
         );
-
-        // Notifications
-        try {
-          const notifRes = await api.get(`/notifications/${assistantId}`);
-          const notifs   = notifRes.data?.notifications || notifRes.data || [];
-          setNotifications(notifs.slice(0, 5));
-        } catch {
-          setNotifications([]);
-        }
 
       } catch (error: any) {
         console.error("Erreur dashboard assistant:", error);
@@ -446,52 +420,6 @@ export default function AssistanteDashboard() {
                     </div>
                   </div>
                 )}
-              </div>
-
-              {/* Activité récente — notifications réelles */}
-              <div className="card-navin">
-                <h2 className="font-bold text-navin-dark text-sm mb-4 flex items-center gap-2">
-                  <BellRing size={16} className="text-navin-primary" /> Activité récente
-                </h2>
-                <div className="relative">
-                  <div className="absolute left-3.5 top-0 bottom-0 w-px bg-slate-100" />
-                  <div className="space-y-4">
-                    {notifications.length === 0 ? (
-                      <p className="text-xs text-slate-400 text-center py-2">Aucune activité récente.</p>
-                    ) : (
-                      notifications.map((n: any, i: number) => {
-                        const style = NOTIF_CONFIG[n.type] ?? {
-                          color: "bg-purple-100 text-purple-600",
-                          icon: <BellRing size={12} />,
-                        };
-                        return (
-                          <div key={i} className="flex items-start gap-3 relative">
-                            <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 z-10 ${style.color}`}>
-                              {style.icon}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-xs font-semibold text-slate-700 leading-snug line-clamp-2">
-                                {n.message}
-                              </p>
-                              <p className="text-xs text-slate-400 mt-0.5">
-                                {n.date_envoi ? timeAgo(n.date_envoi) : "—"}
-                              </p>
-                            </div>
-                            {!n.lu && (
-                              <span className="flex-shrink-0 w-2 h-2 rounded-full bg-navin-primary mt-1.5" />
-                            )}
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-                <Link
-                  href="/assistant/notifications"
-                  className="mt-4 text-xs text-navin-primary hover:underline flex items-center gap-1 pt-3 border-t border-slate-100"
-                >
-                  Voir toutes les notifications <ChevronRight size={12} />
-                </Link>
               </div>
 
             </div>

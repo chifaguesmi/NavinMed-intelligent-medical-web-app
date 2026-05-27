@@ -12,19 +12,31 @@ router = APIRouter(prefix="/notifications", tags=["Notifications"])
 
 
 @router.get("/{user_id}/notifications")
-def get_notifications(user_id: UUID, db: Session = Depends(get_db), current_user: dict = Depends(require_role("DOCTEUR", "ASSISTANT", "ADMIN"))):
+def get_notifications(
+    user_id: UUID, 
+    db: Session = Depends(get_db), 
+    current_user: dict = Depends(require_role("DOCTEUR", "ASSISTANT", "ADMIN"))
+):
     ensure_same_user_or_admin(current_user, user_id)
-    notifications = db.query(Notification).filter(Notification.recipient_id == user_id).order_by(Notification.date_envoi.desc()).all()
+    notifications = db.query(Notification).filter(
+        Notification.recipient_id == user_id
+    ).order_by(Notification.date_envoi.desc()).all()
+    
     return {
         "notifications": [
-            {"id": str(n.id), "type": n.type, "message": n.message, "lu": n.lu, "date_envoi": n.date_envoi.isoformat() if n.date_envoi else None, "assistant_id": str(n.assistant_id) if getattr(n, "assistant_id", None) else None}
+            {
+                "id": str(n.id), 
+                "type": n.type, 
+                "message": n.message, 
+                "lu": n.lu, 
+                "date_envoi": n.date_envoi.isoformat() if n.date_envoi else None,
+                "assistant_id": str(n.assistant_id) if getattr(n, "assistant_id", None) else None
+            }
             for n in notifications
         ],
         "total": len(notifications),
         "non_lues": sum(1 for n in notifications if not n.lu),
     }
-
-
 @router.put("/{user_id}/notifications/{notification_id}/lu")
 def marquer_notification_lue(user_id: UUID, notification_id: UUID, db: Session = Depends(get_db), current_user: dict = Depends(require_role("DOCTEUR", "ASSISTANT", "ADMIN"))):
     ensure_same_user_or_admin(current_user, user_id)

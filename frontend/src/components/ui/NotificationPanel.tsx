@@ -1,41 +1,44 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import {
   Bell, X, CheckCheck, Calendar, Clock,
-  UserCheck, XCircle, Info, Loader2, Stethoscope,
+  UserCheck, XCircle, Info, Loader2, Stethoscope, Search,
 } from "lucide-react";
 import notificationService, { Notification } from "@/services/notificationService";
 import { authService } from "@/services/auth.service";
+import {
+  formatExactTime,
+  formatRelativeTime,
+} from "../../lib/dateUtils";
 
-// ── 4 types de notifications ──────────────────────────────────────────────────
+// ── Icônes unifiées en bleu clair ─────────────────────────────────────────────
 const getIconConfig = (type: string) => {
   switch (type) {
     case "ASSISTANTE_CONNECTEE":
-      return { icon: UserCheck, color: "bg-emerald-50 text-emerald-600" };
+      return { icon: UserCheck, color: "bg-navin-primary/10 text-navin-primary" };
     case "NOUVELLE_DEMANDE_RDV":
-      return { icon: Calendar, color: "bg-blue-50 text-blue-600" };
+      return { icon: Calendar,  color: "bg-navin-primary/10 text-navin-primary" };
     case "RAPPEL_RDV_NON_CONFIRME":
-      return { icon: Clock, color: "bg-amber-50 text-amber-600" };
+      return { icon: Clock,     color: "bg-navin-primary/10 text-navin-primary" };
     case "RDV_ANNULE_PATIENT":
-      return { icon: XCircle, color: "bg-red-50 text-red-600" };
-    // Rétrocompatibilité anciens types
+      return { icon: XCircle,   color: "bg-navin-primary/10 text-navin-primary" };
     case "DEMANDE_ASSISTANT":
-      return { icon: UserCheck, color: "bg-purple-50 text-purple-600" };
+      return { icon: UserCheck, color: "bg-navin-primary/10 text-navin-primary" };
     case "REPONSE_DEMANDE_ASSISTANT":
-      return { icon: UserCheck, color: "bg-green-50 text-green-600" };
+      return { icon: UserCheck, color: "bg-navin-primary/10 text-navin-primary" };
     default:
-      return { icon: Info, color: "bg-slate-100 text-slate-500" };
+      return { icon: Info,      color: "bg-navin-primary/10 text-navin-primary" };
   }
 };
 
-// ── Rendu du message selon le type ────────────────────────────────────────────
+// ── Messages ──────────────────────────────────────────────────────────────────
 function NotifMessage({ notif }: { notif: Notification }) {
   switch (notif.type) {
     case "ASSISTANTE_CONNECTEE":
       return (
         <p className="text-sm leading-snug">
-          <span className="font-bold text-emerald-700">Assistante connectée 👋</span>
+          <span className="font-bold text-navin-dark">Assistante connectée</span>
           <br />
           <span className="text-slate-500 font-normal">{notif.message}</span>
         </p>
@@ -43,7 +46,7 @@ function NotifMessage({ notif }: { notif: Notification }) {
     case "NOUVELLE_DEMANDE_RDV":
       return (
         <p className="text-sm leading-snug">
-          <span className="font-bold text-blue-700">Nouvelle demande de RDV</span>
+          <span className="font-bold text-navin-dark">Nouvelle demande de RDV</span>
           <br />
           <span className="text-slate-500 font-normal">{notif.message}</span>
         </p>
@@ -51,7 +54,7 @@ function NotifMessage({ notif }: { notif: Notification }) {
     case "RAPPEL_RDV_NON_CONFIRME":
       return (
         <p className="text-sm leading-snug">
-          <span className="font-bold text-amber-700">⚠ Rappel — Action requise</span>
+          <span className="font-bold text-navin-dark">⚠ Rappel — Action requise</span>
           <br />
           <span className="text-slate-500 font-normal">{notif.message}</span>
         </p>
@@ -59,10 +62,10 @@ function NotifMessage({ notif }: { notif: Notification }) {
     case "RDV_ANNULE_PATIENT": {
       const motifMatch = notif.message.match(/Motif\s*:\s*(.+)/i);
       const motif = motifMatch ? motifMatch[1] : null;
-      const base = motif ? notif.message.replace(/Motif\s*:.+/i, "").trim() : notif.message;
+      const base  = motif ? notif.message.replace(/Motif\s*:.+/i, "").trim() : notif.message;
       return (
         <p className="text-sm leading-snug">
-          <span className="font-bold text-red-700">Rendez-vous annulé</span>
+          <span className="font-bold text-navin-dark">Rendez-vous annulé</span>
           <br />
           <span className="text-slate-600 font-normal">{base}</span>
           {motif && (
@@ -83,31 +86,51 @@ function NotifMessage({ notif }: { notif: Notification }) {
   }
 }
 
-// ── Formatage date ─────────────────────────────────────────────────────────────
-const formatDate = (dateStr: string) => {
-  if (!dateStr) return "";
-  const d = new Date(dateStr);
+// ── Filtre date ────────────────────────────────────────────────────────────────
+type DateFilter = "all" | "today" | "week";
+
+const isInFilter = (dateStr: string | null | undefined, filter: DateFilter): boolean => {
+  if (filter === "all") return true;
+  if (!dateStr) return false;
+
+  // Convertir la chaîne en Date
+  const d = new Date(
+    !dateStr.endsWith("Z") && !/[+-]\d{2}:\d{2}$/.test(dateStr)
+      ? dateStr + "Z"
+      : dateStr
+  );
+
+  if (Number.isNaN(d.getTime())) return false;
+
   const now = new Date();
-  const diff = now.getTime() - d.getTime();
-  const mins = Math.floor(diff / 60000);
-  const hours = Math.floor(diff / 3600000);
-  const days = Math.floor(diff / 86400000);
-  if (mins < 1) return "À l'instant";
-  if (mins < 60) return `il y a ${mins} min`;
-  if (hours < 24) return `il y a ${hours}h`;
-  if (days < 7) return `il y a ${days}j`;
-  return d.toLocaleDateString("fr-FR");
+  if (filter === "today") return d.toDateString() === now.toDateString();
+
+  const weekAgo = new Date(now);
+  weekAgo.setDate(now.getDate() - 7);
+  return d >= weekAgo;
 };
 
-// ── Composant ──────────────────────────────────────────────────────────────────
+// ── Composant principal ────────────────────────────────────────────────────────
 export default function NotificationPanel() {
-  const [open, setOpen] = useState(false);
+  const [open,          setOpen]          = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [userId, setUserId] = useState<string>("");
-  const [loading, setLoading] = useState(false);
+  const [userId,        setUserId]        = useState<string>("");
+  const [loading,       setLoading]       = useState(false);
+  const [search,        setSearch]        = useState("");
+  const [dateFilter,    setDateFilter]    = useState<DateFilter>("all");
   const panelRef = useRef<HTMLDivElement>(null);
 
   const unreadCount = notifications.filter((n) => !n.lu).length;
+
+  // ── Fonction pour parser dates (utilisée uniquement ici pour tri)
+  const parseNotifDate = (dateStr: string | null | undefined): Date => {
+    if (!dateStr) return new Date(0);
+    return new Date(
+      !dateStr.endsWith("Z") && !/[+-]\d{2}:\d{2}$/.test(dateStr)
+        ? dateStr + "Z"
+        : dateStr
+    );
+  };
 
   // ── Chargement ───────────────────────────────────────────────────────────────
   const load = async (uid: string) => {
@@ -116,8 +139,8 @@ export default function NotificationPanel() {
       const data = await notificationService.getAll(uid);
       const sorted = [...(data.notifications ?? [])].sort(
         (a, b) =>
-          new Date(b.date_envoi ?? "").getTime() -
-          new Date(a.date_envoi ?? "").getTime()
+          parseNotifDate(b.date_envoi).getTime() -
+          parseNotifDate(a.date_envoi).getTime()
       );
       setNotifications(sorted);
     } catch (err) {
@@ -134,27 +157,40 @@ export default function NotificationPanel() {
     load(user.user_id);
   }, []);
 
-  // Rafraîchir à chaque ouverture
   useEffect(() => {
     if (open && userId) load(userId);
   }, [open]);
 
-  // Polling 60s
   useEffect(() => {
     if (!userId) return;
-    const t = setInterval(() => load(userId), 60000);
+    const t = setInterval(() => load(userId), 60_000);
     return () => clearInterval(t);
   }, [userId]);
 
   // ── Clic extérieur ───────────────────────────────────────────────────────────
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (panelRef.current && !panelRef.current.contains(e.target as Node))
+      if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
         setOpen(false);
+        setSearch("");
+      }
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, []);
+
+  // ── Filtrage + recherche ─────────────────────────────────────────────────────
+  const filtered = useMemo(
+    () =>
+      notifications.filter((n) => {
+        const matchSearch =
+          !search.trim() ||
+          n.message.toLowerCase().includes(search.toLowerCase());
+        const matchDate = isInFilter(n.date_envoi, dateFilter);
+        return matchSearch && matchDate;
+      }),
+    [notifications, search, dateFilter]
+  );
 
   // ── Actions ──────────────────────────────────────────────────────────────────
   const markAsRead = async (id: string) => {
@@ -163,14 +199,18 @@ export default function NotificationPanel() {
       setNotifications((prev) =>
         prev.map((n) => (n.id === id ? { ...n, lu: true } : n))
       );
-    } catch (err) { console.error(err); }
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   const markAllAsRead = async () => {
     try {
       await notificationService.markAllAsRead(userId);
       setNotifications((prev) => prev.map((n) => ({ ...n, lu: true })));
-    } catch (err) { console.error(err); }
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -179,7 +219,7 @@ export default function NotificationPanel() {
 
       {/* Bouton Bell */}
       <button
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => { setOpen((v) => !v); setSearch(""); }}
         aria-label="Notifications"
         className={`relative w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-sm border
           ${open
@@ -199,14 +239,16 @@ export default function NotificationPanel() {
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute right-0 top-12 w-[360px] bg-white rounded-2xl shadow-2xl border border-slate-100 z-50 overflow-hidden flex flex-col"
-          style={{ maxHeight: "calc(100vh - 100px)" }}>
+        <div
+          className="absolute right-0 top-12 w-[380px] bg-white rounded-2xl shadow-2xl border border-slate-100 z-50 overflow-hidden flex flex-col"
+          style={{ maxHeight: "calc(100vh - 100px)" }}
+        >
 
           {/* Header */}
-          <div className="bg-gradient-to-r from-navin-dark to-navin-primary px-5 py-4 flex items-center justify-between shrink-0">
+          <div className="bg-white border-b border-slate-100 px-5 py-4 flex items-center justify-between shrink-0">
             <div>
-              <h3 className="font-bold text-white text-sm">Notifications</h3>
-              <p className="text-white/60 text-xs mt-0.5">
+              <h3 className="font-bold text-slate-800 text-sm">Notifications</h3>
+              <p className="text-slate-400 text-xs mt-0.5">
                 {unreadCount > 0
                   ? `${unreadCount} non lue${unreadCount > 1 ? "s" : ""}`
                   : "Tout est à jour ✓"}
@@ -216,40 +258,84 @@ export default function NotificationPanel() {
               {unreadCount > 0 && (
                 <button
                   onClick={markAllAsRead}
-                  className="flex items-center gap-1 text-white/70 hover:text-white text-xs transition-colors px-2 py-1 rounded-lg hover:bg-white/10"
+                  className="flex items-center gap-1 text-navin-primary hover:text-navin-dark text-xs transition-colors px-2 py-1 rounded-lg bg-navin-primary/10 hover:bg-navin-primary/20"
                 >
                   <CheckCheck size={12} /> Tout lire
                 </button>
               )}
               <button
-                onClick={() => setOpen(false)}
-                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/25 flex items-center justify-center transition-colors"
+                onClick={() => { setOpen(false); setSearch(""); }}
+                className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition-colors"
               >
-                <X size={14} className="text-white" />
+                <X size={14} className="text-slate-500" />
               </button>
             </div>
           </div>
 
+          {/* Recherche + filtre */}
+          <div className="px-4 pt-3 pb-2 border-b border-slate-100 space-y-2 shrink-0">
+            <div className="relative">
+              <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Rechercher une notification..."
+                className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-gray-100 text-slate-700 placeholder-slate-400 focus:outline-none focus:border-navin-primary focus:bg-white transition"
+              />
+              {search && (
+                <button
+                  onClick={() => setSearch("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                >
+                  <X size={12} />
+                </button>
+              )}
+            </div>
+
+            <div className="flex gap-1.5">
+              {([
+                { key: "all",   label: "Toutes" },
+                { key: "today", label: "Aujourd'hui" },
+                { key: "week",  label: "Cette semaine" },
+              ] as { key: DateFilter; label: string }[]).map(({ key, label }) => (
+                <button
+                  key={key}
+                  onClick={() => setDateFilter(key)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition border ${
+                    dateFilter === key
+                      ? "bg-navin-primary text-white border-navin-primary"
+                      : "bg-gray-100 text-slate-500 border-slate-200 hover:border-navin-primary hover:text-navin-primary"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Liste */}
-          <div className="overflow-y-auto flex-1 divide-y divide-slate-50 max-h-80">
+          <div className="overflow-y-auto flex-1 divide-y divide-slate-50">
             {loading ? (
               <div className="flex items-center justify-center py-10 text-slate-300">
                 <Loader2 size={20} className="animate-spin" />
               </div>
-            ) : notifications.length === 0 ? (
+            ) : filtered.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 gap-2 text-slate-300">
                 <Stethoscope size={24} />
-                <p className="text-sm">Aucune notification</p>
+                <p className="text-sm">
+                  {search ? "Aucun résultat" : "Aucune notification"}
+                </p>
               </div>
             ) : (
-              notifications.map((notif) => {
+              filtered.map((notif) => {
                 const { icon: Icon, color } = getIconConfig(notif.type);
                 return (
                   <div
                     key={notif.id}
                     onClick={() => !notif.lu && markAsRead(notif.id)}
                     className={`flex items-start gap-3 px-4 py-3.5 cursor-pointer transition-colors hover:bg-slate-50
-                      ${!notif.lu ? "bg-blue-50/25" : ""}`}
+                      ${!notif.lu ? "bg-navin-primary/5" : ""}`}
                   >
                     {/* Icône */}
                     <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5 ${color}`}>
@@ -259,8 +345,9 @@ export default function NotificationPanel() {
                     {/* Contenu */}
                     <div className="flex-1 min-w-0">
                       <NotifMessage notif={notif} />
-                      <p className="text-slate-300 text-xs mt-1">
-                        {formatDate(notif.date_envoi)}
+                      <p className="text-slate-400 text-[11px] mt-1 flex items-center gap-1">
+                        <Clock size={10} className="text-slate-300" />
+                        {formatExactTime(notif.date_envoi)}
                       </p>
                     </div>
 
@@ -274,11 +361,11 @@ export default function NotificationPanel() {
             )}
           </div>
 
-          {/* Footer — compteur uniquement, plus de lien page */}
+          {/* Footer */}
           {notifications.length > 0 && (
             <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/50 shrink-0 text-center">
               <p className="text-[11px] text-slate-400">
-                {notifications.length} notification{notifications.length > 1 ? "s" : ""} au total
+                {filtered.length} / {notifications.length} notification{notifications.length > 1 ? "s" : ""}
               </p>
             </div>
           )}

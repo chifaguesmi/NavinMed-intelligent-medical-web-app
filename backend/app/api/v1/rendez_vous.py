@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 import uuid as uuid_lib
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -20,6 +20,12 @@ from app.api.v1.auth import require_role
 from app.core.permissions import ensure_docteur_access, ensure_patient_access
 from app.models.notification import Notification
 from app.models.assistant import Assistant, StatutAssistant
+from app.models.utilisateur import Utilisateur  # ✅ Pour récupérer le nom du docteur
+from app.services.patient_auto_service import (
+    creer_fiche_si_nouveau,
+    supprimer_fiche_si_seul_rdv,
+)
+from app.services.sms import send_sms_cancellation  # ✅ Import SMS d'annulation (sms.py)
 
 
 router = APIRouter(prefix="/rendez-vous", tags=["Rendez-Vous"])
@@ -44,12 +50,13 @@ def _assert_rdv_access(db: Session, svc: RDVService, rdv_id: str, current_user: 
 # ── Helper : créer une notification ───────────────────────────────────────────
 
 def _create_notif(db: Session, recipient_id, message: str, type_: str):
+    # ✅ CORRECTION : Utiliser datetime.now(timezone.utc) au lieu de date.today()
     db.add(Notification(
         id=uuid_lib.uuid4(),
         recipient_id=recipient_id,
         message=message,
         type=type_,
-        date_envoi=date.today(),
+        date_envoi=datetime.now(timezone.utc),  # ✅ BON !
         lu=False,
     ))
 
@@ -161,6 +168,7 @@ def annuler_par_token_disabled():
         status_code=403,
         detail="L'annulation en ligne n'est pas autorisée. Veuillez appeler l'assistante.",
     )
+
 # ── Récupérer un rendez-vous ───────────────────────────────────────────────────
 
 @router.get("/{rdv_id}", response_model=RendezVousOut)
@@ -203,18 +211,25 @@ def update_statut(
 
     rdv = svc.update_statut(db, rdv_id, statut)
 
+    # ── Gestion fiche patient automatique ──
+    if statut == "CONFIRME":
+        creer_fiche_si_nouveau(db, rdv)
+
+    if statut == "ANNULE":
+        supprimer_fiche_si_seul_rdv(db, rdv)
+
     # Only run cancellation notification logic when the status is ANNULE.
     # For CONFIRME, RDVService already handles SMS/email confirmation.
     if statut == "ANNULE":
         date_str = rdv.date_heure.strftime("%d/%m/%Y à %H:%M")
-        motif_part = f" Motif : {motif}." if motif else ""
-
-        auteur = "l'assistant médical" if annule_par == "assistant" else "le médecin"
+        
+        # ✅ Message simple avec date/heure du RDV
+        message = f"Le rendez-vous de {rdv.patient_nom} du {date_str} a été annulé."
 
         _create_notif(
             db,
             rdv.docteur_id,
-            f"Le rendez-vous de {rdv.patient_nom} du {date_str} a été annulé par {auteur}.{motif_part}",
+            message,
             "RDV_ANNULE",
         )
 
@@ -222,16 +237,28 @@ def update_statut(
             _create_notif(
                 db,
                 rdv.assistant_id,
-                f"Le rendez-vous de {rdv.patient_nom} du {date_str} a été annulé par {auteur}.{motif_part}",
+                message,
                 "RDV_ANNULE",
             )
 
+        # ✅ Envoyer SMS d'annulation au patient
+        if rdv.patient_telephone:
+            docteur = db.query(Utilisateur).filter(Utilisateur.id == rdv.docteur_id).first()
+            nom_docteur = f"{docteur.prenom} {docteur.nom}" if docteur else "Votre médecin"
+            
+            send_sms_cancellation(
+                telephone=rdv.patient_telephone,
+                nom_patient=rdv.patient_nom,
+                nom_docteur=nom_docteur,
+                date_heure=date_str,
+                telephone_contact=docteur.telephone if docteur else "",
+                contact_label="l'assistante"
+            )
+
         db.commit()
-        db.refresh(rdv)
+        # ✅ Pas de db.refresh(rdv) - rdv n'est plus dans la session après commit !
 
     return rdv
-
-
 
 
 # ── Supprimer un rendez-vous ───────────────────────────────────────────────────

@@ -154,6 +154,7 @@ class RDVService:
                 prenom=prenom,
                 email=rdv.patient_email or None,
                 numero_telephone=rdv.patient_telephone or None,
+                date_naissance=getattr(rdv, "patient_date_naissance", None),
                 statut="Nouveau patient",
             )
 
@@ -170,6 +171,11 @@ class RDVService:
             db.add(dossier)
 
         rdv.patient_id = patient.id
+
+    def _get_telephone_docteur(self, db: Session, docteur_id):
+        from app.models.utilisateur import Utilisateur
+        utilisateur = db.query(Utilisateur).filter(Utilisateur.id == docteur_id).first()
+        return getattr(utilisateur, "telephone", None) if utilisateur else None
 
     def _send_confirmation_notifications(self, db: Session, rdv):
         from app.core.config import settings
@@ -191,6 +197,8 @@ class RDVService:
             else "votre médecin"
         )
 
+        telephone_docteur = self._get_telephone_docteur(db, rdv.docteur_id)
+
         assistante = (
             db.query(Assistant)
             .filter(
@@ -200,12 +208,12 @@ class RDVService:
             .first()
         )
 
-        telephone_assistante = (
-            getattr(assistante, "telephone", None)
-            or getattr(assistante, "numero_telephone", None)
-            or getattr(assistante, "phone", None)
-            or "Non renseigné"
-        )
+        if assistante:
+            telephone_contact = getattr(assistante, "telephone", None) or telephone_docteur or "Non renseigné"
+            contact_label = "la secrétaire"
+        else:
+            telephone_contact = telephone_docteur or "Non renseigné"
+            contact_label = "le médecin"
 
         if rdv.patient_telephone:
             try:
@@ -217,7 +225,8 @@ class RDVService:
                     nom_docteur=nom_docteur,
                     date_heure=date_formatee,
                     confirmation_url=confirmation_url,
-                    telephone_assistante=telephone_assistante,
+                    telephone_contact=telephone_contact,
+                    contact_label=contact_label,
                 )
 
                 logger.info("SMS confirmation result for RDV %s: %s", rdv.id, sms_result)
@@ -234,7 +243,7 @@ class RDVService:
                     nom_docteur=nom_docteur,
                     date_heure=date_formatee,
                     confirmation_url=confirmation_url,
-                    telephone_assistante=telephone_assistante,
+                    telephone_assistante=telephone_contact,
                 )
 
                 logger.info("Email confirmation sent for RDV %s", rdv.id)
@@ -271,10 +280,12 @@ class RDVService:
             .first()
         )
 
+        telephone_docteur = self._get_telephone_docteur(db, rdv.docteur_id)
+
         telephone_assistante = (
             getattr(assistante, "telephone", None)
             or getattr(assistante, "numero_telephone", None)
-            or getattr(assistante, "phone", None)
+            or telephone_docteur
             or "Non renseigné"
         )
 
@@ -300,7 +311,7 @@ class RDVService:
             "statut": rdv.statut,
             "telephone_assistante": telephone_assistante,
             "adresse": adresse,
-            "message_annulation": "Pour annuler ou modifier ce rendez-vous, veuillez appeler l’assistante.",
+            "message_annulation": "Pour annuler ou modifier ce rendez-vous, veuillez appeler l'assistante.",
         }
 
     def annuler_par_token(self, db: Session, cancel_token: str, motif_annulation: str = ""):

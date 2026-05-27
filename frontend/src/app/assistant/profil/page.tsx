@@ -5,7 +5,7 @@ import SidebarAssistante from "@/components/layout/SidebarAssistante";
 import NotificationPanel from "@/components/ui/NotificationPanel";
 import {
   Phone, Mail, MapPin, Briefcase,
-  CalendarCheck, MessageSquare, Activity, Star, Building2, Stethoscope,
+  CalendarCheck, MessageSquare, Star, Building2, Stethoscope,
   Camera, Loader2
 } from "lucide-react";
 import MessagesPanel from "@/components/ui/MessagesPanel";
@@ -20,32 +20,12 @@ const toAbsoluteUrl = (url?: string): string => {
   return `${API_BASE}${url.startsWith("/") ? "" : "/"}${url}`;
 };
 
-const getActivityIcon = (type: string) => {
-  switch (type) {
-    case "DEMANDE_ASSISTANT":
-    case "REPONSE_DEMANDE_ASSISTANT": return { icon: CalendarCheck, color: "bg-green-100 text-green-600" };
-    case "MESSAGE": return { icon: MessageSquare, color: "bg-blue-100 text-blue-600" };
-    default: return { icon: Activity, color: "bg-purple-100 text-purple-600" };
-  }
-};
-
-const timeAgo = (dateStr: string): string => {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "à l'instant";
-  if (mins < 60) return `il y a ${mins} min`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `il y a ${hrs}h`;
-  return `il y a ${Math.floor(hrs / 24)}j`;
-};
-
 export default function AssistantProfilePage() {
   const [profil, setProfil] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [photoUrl, setPhotoUrl] = useState("");
   const [doctorName, setDoctorName] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [recentActivity, setRecentActivity] = useState<any[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -70,25 +50,6 @@ export default function AssistantProfilePage() {
           } catch {
             setDoctorName(null);
           }
-        }
-
-        // ── Activité récente depuis notifications ──────────────────────────
-        try {
-          const res = await fetch(`${API_BASE}/api/v1/notifications/${user.user_id}/notifications`, {
-            headers: { Authorization: `Bearer ${localStorage.getItem("auth_token") || localStorage.getItem("access_token") || localStorage.getItem("token") || ""}` },
-          });
-          if (res.ok) {
-            const notifs = await res.json();
-            const activity = (notifs?.notifications || notifs || [])
-              .slice(0, 5)
-              .map((n: any) => {
-                const { icon, color } = getActivityIcon(n.type);
-                return { icon, color, text: n.message, meta: timeAgo(n.date_envoi) };
-              });
-            setRecentActivity(activity);
-          }
-        } catch {
-          setRecentActivity([]);
         }
 
       } catch (error) {
@@ -238,7 +199,7 @@ export default function AssistantProfilePage() {
           </div>
 
           {/* ── Cards ── */}
-          <div className="grid grid-cols-3 gap-6">
+          <div className="grid grid-cols-2 gap-6">
 
             {/* Contact */}
             <div className="card-navin">
@@ -294,33 +255,6 @@ export default function AssistantProfilePage() {
                   </div>
                 ))}
               </div>
-            </div>
-
-            {/* Activité récente dynamique */}
-            <div className="card-navin">
-              <h3 className="font-bold text-navin-dark text-sm mb-4 flex items-center gap-2">
-                <Activity size={15} className="text-navin-primary" /> Activité récente
-              </h3>
-              {recentActivity.length === 0 ? (
-                <p className="text-xs text-slate-400 text-center py-6">Aucune activité récente</p>
-              ) : (
-                <div className="relative">
-                  <div className="absolute left-3.5 top-0 bottom-0 w-px bg-slate-100" />
-                  <div className="space-y-4">
-                    {recentActivity.map((item, i) => (
-                      <div key={i} className="flex items-start gap-3 relative">
-                        <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 z-10 ${item.color}`}>
-                          <item.icon size={12} />
-                        </div>
-                        <div className="min-w-0 pt-0.5">
-                          <p className="text-xs font-semibold text-slate-700 leading-snug">{item.text}</p>
-                          <p className="text-xs text-slate-400 mt-0.5">{item.meta}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
 
           </div>

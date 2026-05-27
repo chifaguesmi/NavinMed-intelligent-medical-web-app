@@ -9,8 +9,7 @@ export default function MedecinCalendrierPage() {
     <CalendrierRDV
       role="medecin"
       sidebar={<Sidebar />}
-      guard={DocteurGuard}              
-      demandesHref="/medecin/calendrier/demandes"
+      guard={DocteurGuard}
     />
   );
 }

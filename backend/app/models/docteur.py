@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Integer, Boolean, ForeignKey, Float
+from sqlalchemy import Column, String, Integer, Boolean, ForeignKey, Float, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from app.models.utilisateur import Utilisateur
@@ -12,7 +12,7 @@ class Docteur(Utilisateur):
     hopital         = Column(String(100), nullable=False)
     addresse        = Column(String(200), nullable=False)
     ordre           = Column(String(100), nullable=False)
-    description     = Column(String(255), nullable=True)
+    description     = Column(String(1000))
     avatar_url      = Column(String, nullable=True)
     experience      = Column(Integer, nullable=False)
     mode_assistant  = Column(Boolean, default=False, nullable=True)
