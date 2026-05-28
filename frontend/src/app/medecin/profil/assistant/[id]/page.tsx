@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
-  User, Mail, Phone, MapPin, Briefcase, Clock, ArrowLeft,
+  User, Mail, Phone, Briefcase, Clock, ArrowLeft,
 } from "lucide-react";
 import Sidebar from "@/components/layout/Sidebar";
 import NotificationPanel from "@/components/ui/NotificationPanel";
@@ -23,10 +23,10 @@ interface AssistantProfil {
   email: string;
   specialite?: string;
   telephone?: string;
-  adresse?: string;
   statut?: string;
   photo_url?: string;
-  avatar_url?: string | null;}
+  avatar_url?: string | null;
+}
 
 export default function ProfilAssistantPage() {
   const { id } = useParams<{ id: string }>();
@@ -137,7 +137,6 @@ export default function ProfilAssistantPage() {
               {[
                 { icon: Mail,   label: "Email",     value: display(profil.email) },
                 { icon: Phone,  label: "Téléphone", value: display(profil.telephone) },
-                { icon: MapPin, label: "Adresse",   value: display(profil.adresse) },
               ].map((item) => (
                 <div key={item.label} className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 hover:bg-navin-light/50 transition-colors">
                   <div className="w-9 h-9 rounded-lg bg-white shadow-sm flex items-center justify-center flex-shrink-0 border border-slate-100">

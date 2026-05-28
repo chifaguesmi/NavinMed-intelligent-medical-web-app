@@ -59,17 +59,17 @@ export default function ConfirmationPage() {
   });
 
   const formattedBirthDate = data.patient_date_naissance
-    ? new Date(data.patient_date_naissance).toLocaleDateString("fr-FR", {
-        day: "2-digit",
-        month: "long",
-        year: "numeric",
-      })
+    ? new Date(data.patient_date_naissance + "T00:00:00").toLocaleDateString("fr-FR", {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    })
     : "Non renseignée";
 
   const doctorLocation =
-  data.docteur?.addresse ||
-  data.docteur?.hopital ||
-  "Non renseignée";
+    data.docteur?.addresse ||
+    data.docteur?.hopital ||
+    "Non renseignée";
 
   const reference = `NVM-${data.id?.slice(0, 8).toUpperCase() ?? "000000"}`;
 
@@ -325,13 +325,13 @@ export default function ConfirmationPage() {
                     <p className="text-xs text-slate-500">{data.docteur.hopital}</p>
                     <p className="text-xs text-slate-500 mb-2">{data.docteur.addresse}</p>
                     <a
-  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(doctorLocation)}`}
-  target="_blank"
-  rel="noopener noreferrer"
-  className="inline-flex items-center gap-1 text-xs font-semibold text-navin-primary hover:underline"
->
-  Voir sur la carte ↗
-</a>
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(doctorLocation)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-navin-primary hover:underline"
+                    >
+                      Voir sur la carte ↗
+                    </a>
                   </div>
                 </div>
               </div>

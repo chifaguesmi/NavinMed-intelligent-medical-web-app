@@ -61,6 +61,7 @@ class AjouterSecretaireRequest(BaseModel):
     nom: str
     prenom: str
     email: EmailStr
+    telephone: str
 
 
 class UpdateStatutRequest(BaseModel):
@@ -129,6 +130,7 @@ async def ajouter_secretaire(
         specialite="Secrétariat médical",
         doctor_related_id=docteur_id,
         statut=StatutAssistant.ACTIF,
+        telephone=data.telephone,
     )
     db.add(assistant)
     db.flush()

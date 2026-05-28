@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import {
-  X, UserPlus, Mail, User, CheckCircle2, XCircle, Loader2, AlertCircle,
+  X, UserPlus, Mail, User, Phone, CheckCircle2, XCircle, Loader2, AlertCircle,
 } from "lucide-react";
 import api from "@/lib/api";
 
@@ -16,7 +16,7 @@ const isValidEmail = (email: string) =>
   /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
 
 export default function AjouterSecretaireModal({ docteurId, onClose, onSuccess }: Props) {
-  const [form, setForm] = useState({ nom: "", prenom: "", email: "" });
+  const [form, setForm] = useState({ nom: "", prenom: "", email: "", telephone: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
@@ -32,6 +32,7 @@ export default function AjouterSecretaireModal({ docteurId, onClose, onSuccess }
     if (!form.prenom.trim()) e.prenom = "Prénom requis.";
     if (!form.email.trim()) e.email = "Email requis.";
     else if (!isValidEmail(form.email)) e.email = "Format email invalide.";
+    if (!form.telephone.trim()) e.telephone = "Téléphone requis.";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -47,6 +48,7 @@ export default function AjouterSecretaireModal({ docteurId, onClose, onSuccess }
         nom: form.nom.trim(),
         prenom: form.prenom.trim(),
         email: form.email.trim(),
+        telephone: form.telephone.trim() || null,
       });
 
       showToast("success", `Compte créé pour ${form.prenom} ${form.nom}. Un email avec ses accès a été envoyé.`);
@@ -93,8 +95,8 @@ export default function AjouterSecretaireModal({ docteurId, onClose, onSuccess }
         {/* Toast */}
         {toast && (
           <div className={`mx-6 mt-4 flex items-start gap-2 px-4 py-3 rounded-xl border text-sm ${toast.type === "success"
-              ? "bg-green-50 border-green-200 text-green-800"
-              : "bg-red-50 border-red-200 text-red-800"
+            ? "bg-green-50 border-green-200 text-green-800"
+            : "bg-red-50 border-red-200 text-red-800"
             }`}>
             {toast.type === "success"
               ? <CheckCircle2 size={16} className="text-green-500 flex-shrink-0 mt-0.5" />
@@ -157,6 +159,23 @@ export default function AjouterSecretaireModal({ docteurId, onClose, onSuccess }
                 <p className="text-red-500 text-xs leading-relaxed">{errors.email}</p>
               </div>
             )}
+          </div>
+          {/* Téléphone */}
+          <div>
+            <label className="label-navin">
+              Téléphone
+            </label>
+            <div className="relative">
+              <Phone size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="+216 XX XXX XXX"
+                value={form.telephone}
+                onChange={(e) => { setForm(f => ({ ...f, telephone: e.target.value })); setErrors(er => ({ ...er, telephone: "" })); }}
+                className={`input-navin pl-8 ${errors.telephone ? "border-red-400" : ""}`}
+              />
+              {errors.telephone && <p className="text-red-500 text-xs mt-1">{errors.telephone}</p>}
+            </div>
           </div>
 
           {/* Info banner */}

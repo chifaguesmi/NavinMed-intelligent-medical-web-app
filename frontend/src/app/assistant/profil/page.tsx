@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import SidebarAssistante from "@/components/layout/SidebarAssistante";
 import NotificationPanel from "@/components/ui/NotificationPanel";
 import {
-  Phone, Mail, MapPin, Briefcase,
+  Phone, Mail, Briefcase,
   CalendarCheck, MessageSquare, Star, Building2, Stethoscope,
   Camera, Loader2
 } from "lucide-react";
@@ -63,44 +63,44 @@ export default function AssistantProfilePage() {
   }, []);
 
   const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-  const user = JSON.parse(localStorage.getItem("user") || "{}");
-  if (!user?.user_id) return;
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
+    if (!user?.user_id) return;
 
-  setUploading(true);
-  try {
-    const formData = new FormData();
-    formData.append("photo", file);
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("photo", file);
 
-    const res = await fetch(`${API_BASE}/api/v1/assistants/${user.user_id}/photo`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${localStorage.getItem("auth_token") || ""}` },
-      body: formData,
-    });
+      const res = await fetch(`${API_BASE}/api/v1/assistants/${user.user_id}/photo`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${localStorage.getItem("auth_token") || ""}` },
+        body: formData,
+      });
 
-    if (!res.ok) throw new Error("Erreur upload");
-    const data = await res.json();
-    const newUrl = toAbsoluteUrl(data.avatar_url || data.photo_url || "");
-    const urlWithCache = `${newUrl.split("?")[0]}?t=${Date.now()}`;
+      if (!res.ok) throw new Error("Erreur upload");
+      const data = await res.json();
+      const newUrl = toAbsoluteUrl(data.avatar_url || data.photo_url || "");
+      const urlWithCache = `${newUrl.split("?")[0]}?t=${Date.now()}`;
 
-    // ✅ 1 — Met à jour l'affichage local
-    setPhotoUrl(urlWithCache);
+      // ✅ 1 — Met à jour l'affichage local
+      setPhotoUrl(urlWithCache);
 
-    // ✅ 2 — Met à jour le localStorage pour que la sidebar lise la nouvelle URL
-    const updatedUser = { ...user, avatar_url: newUrl };
-    localStorage.setItem("user", JSON.stringify(updatedUser));
+      // ✅ 2 — Met à jour le localStorage pour que la sidebar lise la nouvelle URL
+      const updatedUser = { ...user, avatar_url: newUrl };
+      localStorage.setItem("user", JSON.stringify(updatedUser));
 
-    // ✅ 3 — Dispatche l'événement que la sidebar écoute déjà
-    window.dispatchEvent(new Event("avatar-updated"));
+      // ✅ 3 — Dispatche l'événement que la sidebar écoute déjà
+      window.dispatchEvent(new Event("avatar-updated"));
 
-  } catch (err) {
-    console.error("Erreur upload photo:", err);
-  } finally {
-    setUploading(false);
-  }
-};
+    } catch (err) {
+      console.error("Erreur upload photo:", err);
+    } finally {
+      setUploading(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -118,148 +118,148 @@ export default function AssistantProfilePage() {
   const initials = `${prenom[0] || ""}${nom[0] || ""}`.toUpperCase();
 
   return (
-      <div className="flex min-h-screen bg-slate-50">
-        <SidebarAssistante />
+    <div className="flex min-h-screen bg-slate-50">
+      <SidebarAssistante />
 
-        <main className="ml-60 flex-1 p-8">
+      <main className="ml-60 flex-1 p-8">
 
-          {/* ── Header ── */}
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <h1 className="text-2xl font-bold text-navin-dark">Mon profil</h1>
-              <p className="text-slate-400 text-sm mt-0.5">
-                Gérez vos informations personnelles et professionnelles
+        {/* ── Header ── */}
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-2xl font-bold text-navin-dark">Mon profil</h1>
+            <p className="text-slate-400 text-sm mt-0.5">
+              Gérez vos informations personnelles et professionnelles
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <NotificationPanel />
+          </div>
+        </div>
+
+        {/* ── Banner ── */}
+        <div className="card-navin mb-6 bg-gradient-to-r from-navin-dark to-navin-primary text-white p-8">
+          <div className="flex items-center gap-6">
+
+            {/* Avatar avec upload */}
+            <div className="relative group flex-shrink-0">
+              <div className="w-20 h-20 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur-sm border border-white/30 overflow-hidden">
+                {photoUrl ? (
+                  <img
+                    src={photoUrl}
+                    alt="Photo de profil"
+                    className="w-full h-full object-cover"
+                    onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+                  />
+                ) : (
+                  <span className="text-3xl font-bold text-white">{initials}</span>
+                )}
+              </div>
+
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+                className="absolute inset-0 rounded-2xl bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+              >
+                {uploading
+                  ? <Loader2 size={20} className="text-white animate-spin" />
+                  : <Camera size={20} className="text-white" />
+                }
+              </button>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={handlePhotoChange}
+              />
+            </div>
+
+            <div className="flex-1">
+              <h2 className="text-2xl font-bold text-white">{prenom} {nom}</h2>
+              <p className="text-white/70 text-sm mt-1">
+                {profil?.specialite || "Spécialité non renseignée"} · Assistant médical
               </p>
+              <p className="text-white/50 text-xs mt-1">{profil?.email || "—"}</p>
             </div>
-            <div className="flex items-center gap-3">
-              <NotificationPanel />
-            </div>
-          </div>
 
-          {/* ── Banner ── */}
-          <div className="card-navin mb-6 bg-gradient-to-r from-navin-dark to-navin-primary text-white p-8">
-            <div className="flex items-center gap-6">
-
-              {/* Avatar avec upload */}
-              <div className="relative group flex-shrink-0">
-                <div className="w-20 h-20 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur-sm border border-white/30 overflow-hidden">
-                  {photoUrl ? (
-                    <img
-                      src={photoUrl}
-                      alt="Photo de profil"
-                      className="w-full h-full object-cover"
-                      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-                    />
-                  ) : (
-                    <span className="text-3xl font-bold text-white">{initials}</span>
-                  )}
+            {/* ✅ Statut supprimé ici */}
+            <div className="flex gap-6">
+              {[
+                { label: "Spécialité", value: profil?.specialite || "—" },
+                { label: "Rôle", value: "Assistant" },
+              ].map((s) => (
+                <div key={s.label} className="text-center">
+                  <p className="text-sm font-bold text-white">{s.value}</p>
+                  <p className="text-white/60 text-xs mt-1">{s.label}</p>
                 </div>
+              ))}
+            </div>
+          </div>
+        </div>
 
-                <button
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={uploading}
-                  className="absolute inset-0 rounded-2xl bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                >
-                  {uploading
-                    ? <Loader2 size={20} className="text-white animate-spin" />
-                    : <Camera size={20} className="text-white" />
-                  }
-                </button>
+        {/* ── Cards ── */}
+        <div className="grid grid-cols-2 gap-6">
 
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="hidden"
-                  onChange={handlePhotoChange}
-                />
-              </div>
+          {/* Contact */}
+          <div className="card-navin">
+            <h3 className="font-bold text-navin-dark text-sm mb-4 flex items-center gap-2">
+              <Phone size={15} className="text-navin-primary" /> Informations de contact
+            </h3>
+            <div className="space-y-4">
+              {[
+                { icon: Mail, label: "Email", value: profil?.email || "Non renseigné" },
+                { icon: Phone, label: "Téléphone", value: profil?.numero_telephone || profil?.telephone || "Non renseigné" },
 
-              <div className="flex-1">
-                <h2 className="text-2xl font-bold text-white">{prenom} {nom}</h2>
-                <p className="text-white/70 text-sm mt-1">
-                  {profil?.specialite || "Spécialité non renseignée"} · Assistant médical
-                </p>
-                <p className="text-white/50 text-xs mt-1">{profil?.email || "—"}</p>
-              </div>
-
-              {/* ✅ Statut supprimé ici */}
-              <div className="flex gap-6">
-                {[
-                  { label: "Spécialité", value: profil?.specialite || "—" },
-                  { label: "Rôle",       value: "Assistant" },
-                ].map((s) => (
-                  <div key={s.label} className="text-center">
-                    <p className="text-sm font-bold text-white">{s.value}</p>
-                    <p className="text-white/60 text-xs mt-1">{s.label}</p>
+              ].map((row) => (
+                <div key={row.label} className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-navin-light flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <row.icon size={14} className="text-navin-primary" />
                   </div>
-                ))}
-              </div>
+                  <div className="min-w-0">
+                    <p className="text-xs text-slate-400">{row.label}</p>
+                    <p className="text-sm font-semibold text-slate-700 break-words">{row.value}</p>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
 
-          {/* ── Cards ── */}
-          <div className="grid grid-cols-2 gap-6">
-
-            {/* Contact */}
-            <div className="card-navin">
-              <h3 className="font-bold text-navin-dark text-sm mb-4 flex items-center gap-2">
-                <Phone size={15} className="text-navin-primary" /> Informations de contact
-              </h3>
-              <div className="space-y-4">
-                {[
-                  { icon: Mail,   label: "Email",     value: profil?.email     || "Non renseigné" },
-                  { icon: Phone,  label: "Téléphone", value: profil?.telephone || "Non renseigné" },
-                  { icon: MapPin, label: "Adresse",   value: profil?.adresse   || "Non renseignée" },
-                ].map((row) => (
-                  <div key={row.label} className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-navin-light flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <row.icon size={14} className="text-navin-primary" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs text-slate-400">{row.label}</p>
-                      <p className="text-sm font-semibold text-slate-700 break-words">{row.value}</p>
-                    </div>
+          {/* Pro — ✅ Statut demande supprimé */}
+          <div className="card-navin">
+            <h3 className="font-bold text-navin-dark text-sm mb-4 flex items-center gap-2">
+              <Briefcase size={15} className="text-navin-primary" /> Informations professionnelles
+            </h3>
+            <div className="space-y-4">
+              {[
+                { icon: Stethoscope, label: "Spécialité", value: profil?.specialite || "Non renseignée" },
+                { icon: Building2, label: "Rôle", value: "Assistant médical" },
+                {
+                  icon: Briefcase,
+                  label: "Médecin associé",
+                  value: profil?.statut === "ACTIF"
+                    ? (doctorName ?? "Lié")
+                    : profil?.doctor_related_id && profil?.statut === "SUSPENDU"
+                      ? "Compte suspendu"
+                      : "Non lié",
+                },
+              ].map((row) => (
+                <div key={row.label} className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-navin-light flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <row.icon size={14} className="text-navin-primary" />
                   </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Pro — ✅ Statut demande supprimé */}
-            <div className="card-navin">
-              <h3 className="font-bold text-navin-dark text-sm mb-4 flex items-center gap-2">
-                <Briefcase size={15} className="text-navin-primary" /> Informations professionnelles
-              </h3>
-              <div className="space-y-4">
-                {[
-                  { icon: Stethoscope, label: "Spécialité",      value: profil?.specialite || "Non renseignée" },
-                  { icon: Building2,   label: "Rôle",            value: "Assistant médical" },
-                  {
-                    icon: Briefcase,
-                    label: "Médecin associé",
-                    value: profil?.statut === "ACTIF"
-                      ? (doctorName ?? "Lié")
-                      : profil?.doctor_related_id && profil?.statut === "SUSPENDU"
-                        ? "Compte suspendu"
-                        : "Non lié",
-                  },
-                ].map((row) => (
-                  <div key={row.label} className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-navin-light flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <row.icon size={14} className="text-navin-primary" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-slate-400">{row.label}</p>
-                      <p className="text-sm font-semibold text-slate-700">{row.value}</p>
-                    </div>
+                  <div>
+                    <p className="text-xs text-slate-400">{row.label}</p>
+                    <p className="text-sm font-semibold text-slate-700">{row.value}</p>
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
             </div>
-
           </div>
-        </main>
-        <MessagesPanel />
-      </div>
+
+        </div>
+      </main>
+      <MessagesPanel />
+    </div>
   );
 }

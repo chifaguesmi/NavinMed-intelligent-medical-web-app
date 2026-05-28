@@ -68,10 +68,6 @@ def creer_fiche_si_nouveau(db: Session, rdv: RendezVous) -> None:
 
 
 def supprimer_fiche_si_seul_rdv(db: Session, rdv: RendezVous) -> None:
-    """
-    Supprime la fiche patient SEULEMENT si c'est son dernier RDV confirmé
-    chez ce docteur.
-    """
     patient = _patient_existe(db, rdv)
     if not patient:
         return  # pas de fiche → rien à faire
@@ -80,6 +76,4 @@ def supprimer_fiche_si_seul_rdv(db: Session, rdv: RendezVous) -> None:
     if autres > 0:
         return  # a d'autres RDV confirmés → on garde la fiche
 
-    # ✅ CORRECTION : Supprimer la fiche et COMMIT
     db.delete(patient)
-    db.commit()  # ← IMPORTANT : Persister la suppression en BD !

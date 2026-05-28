@@ -155,7 +155,7 @@ async def send_assistant_accepte_email(
 ) -> None:
     login_link = f"{settings.FRONTEND_URL}/sign-in"
     message = MessageSchema(
-        subject="NavinMed — Votre demande a été acceptée ✅",
+        subject="NavinMed — Bienvenue dans l'équipe NavinMed ✅",
         recipients=[email],
         template_body={
             "prenom": prenom,

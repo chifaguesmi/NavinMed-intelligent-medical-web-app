@@ -1,70 +1,122 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Votre demande a été acceptée</title>
-  <style>
-    body { margin: 0; padding: 0; background: #f1f5f9; font-family: 'Segoe UI', sans-serif; }
-    .wrapper { max-width: 580px; margin: 40px auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.07); }
-    .header { background: linear-gradient(135deg, #0ea5e9, #0369a1); padding: 40px 32px; text-align: center; }
-    .header h1 { color: #fff; margin: 0; font-size: 24px; font-weight: 700; }
-    .header p  { color: #bae6fd; margin: 8px 0 0; font-size: 14px; }
-    .body { padding: 36px 32px; }
-    .body p { color: #475569; font-size: 15px; line-height: 1.7; margin: 0 0 16px; }
-    .credentials { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 12px; padding: 24px; margin: 24px 0; }
-    .credentials h3 { color: #0369a1; margin: 0 0 16px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; }
-    .cred-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e0f2fe; }
-    .cred-row:last-child { border-bottom: none; }
-    .cred-label { color: #64748b; font-size: 13px; }
-    .cred-value { color: #0f172a; font-weight: 600; font-size: 14px; font-family: monospace; background: #e0f2fe; padding: 4px 10px; border-radius: 6px; }
-    .warning { background: #fef9c3; border-left: 4px solid #eab308; padding: 14px 18px; border-radius: 8px; margin: 20px 0; }
-    .warning p { color: #713f12; font-size: 13px; margin: 0; }
-    .btn { display: block; width: fit-content; margin: 28px auto 0; background: #0ea5e9; color: #fff; text-decoration: none; padding: 14px 32px; border-radius: 10px; font-weight: 600; font-size: 15px; }
-    .footer { background: #f8fafc; padding: 20px 32px; text-align: center; }
-    .footer p { color: #94a3b8; font-size: 12px; margin: 0; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bienvenue sur NavinMed</title>
 </head>
-<body>
-  <div class="wrapper">
-    <div class="header">
-      <h1>🎉 Bienvenue dans l'équipe !</h1>
-      <p>NavinMed — Plateforme médicale intelligente</p>
-    </div>
-    <div class="body">
-      <p>Bonjour <strong>{{ prenom }} {{ nom }}</strong>,</p>
-      <p>
-        Votre demande a été acceptée par <strong>{{ nom_docteur }}</strong>.
-        Vous faites maintenant partie de son équipe en tant qu'assistant(e) médical(e).
-      </p>
-      <p>Voici vos identifiants de connexion générés automatiquement :</p>
 
-      <div class="credentials">
-        <h3>🔐 Vos accès NavinMed</h3>
-        <div class="cred-row">
-          <span class="cred-label">Email</span>
-          <span class="cred-value">{{ email }}</span>
-        </div>
-        <div class="cred-row">
-          <span class="cred-label">Mot de passe</span>
-          <span class="cred-value">{{ mot_de_passe }}</span>
-        </div>
-      </div>
+<body style="margin:0; padding:0; background-color:#f4f7fb; font-family:Arial, Helvetica, sans-serif; color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0"
+    style="background-color:#f4f7fb; padding:32px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0"
+          style="max-width:620px; background:#ffffff; border-radius:22px; overflow:hidden; border:1px solid #e5edf6; box-shadow:0 18px 45px rgba(15, 23, 42, 0.08);">
 
-      <div class="warning">
-        <p>⚠️ Pour votre sécurité, vous ne pouvez pas changer de mot de passe.</p>
-      </div>
+          <!-- Header -->
+          <tr>
+            <td style="background:linear-gradient(135deg,#1e88e5,#1565c0); padding:30px 34px; text-align:center;">
+              <div
+                style="display:inline-block; background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.22); border-radius:16px; padding:10px 14px; margin-bottom:14px;">
+                <span style="font-size:24px; font-weight:800; color:#ffffff; letter-spacing:-0.5px;">Navin<span
+                    style="color:#7dd3fc;">Med</span></span>
+              </div>
+              <p style="margin:6px 0 0; font-size:13px; color:#bfdbfe; letter-spacing:0.05em;">Plateforme Médicale
+                Sécurisée</p>
+            </td>
+          </tr>
 
-      <p>
-        Votre accès dépend du mode activé par votre médecin. Si vous ne pouvez pas vous connecter,
-        contactez directement <strong>{{ nom_docteur }}</strong>.
-      </p>
+          <!-- Content -->
+          <tr>
+            <td style="padding:34px;">
 
-      <a href="{{ login_link }}" class="btn">Se connecter à NavinMed</a>
-    </div>
-    <div class="footer">
-      <p>© NavinMed — Cet email est généré automatiquement, merci de ne pas y répondre.</p>
-    </div>
-  </div>
+              <h2 style="margin:0 0 18px; font-size:22px; color:#0f2344; font-weight:800;">
+                👋 Bienvenue dans l'équipe NavinMed, {{ prenom }} !
+              </h2>
+
+              <p style="margin:0 0 16px; font-size:15px; line-height:1.7; color:#334155;">
+                Bonjour <strong>{{ prenom }} {{ nom }}</strong>,
+              </p>
+
+              <p style="margin:0 0 22px; font-size:15px; line-height:1.7; color:#334155;">
+                Vous avez été ajouté(e) à l'équipe de <strong>{{ nom_docteur }}</strong> en tant qu'assistant(e)
+                médical(e) sur la plateforme NavinMed.
+              </p>
+
+              <!-- Credentials card -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0"
+                style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:18px; overflow:hidden; margin:0 0 24px;">
+                <tr>
+                  <td style="padding:16px 20px; border-bottom:1px solid #e2e8f0;">
+                    <p
+                      style="margin:0; font-size:13px; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:0.08em;">
+                      🔐 Vos accès NavinMed</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:16px 20px; border-bottom:1px solid #e2e8f0;">
+                    <p style="margin:0; font-size:12px; color:#64748b; font-weight:600;">Email</p>
+                    <p style="margin:4px 0 0; font-size:15px; color:#1e88e5; font-weight:700;"></p>{{ email }}</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:16px 20px;">
+                    <p style="margin:0; font-size:12px; color:#64748b; font-weight:600;">Mot de passe</p>
+                    <p
+                      style="margin:4px 0 0; font-size:15px; color:#0f2344; font-weight:700; font-family:monospace; background:#f1f5f9; display:inline-block; padding:4px 10px; border-radius:8px;">
+                      {{ mot_de_passe }}</p>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Warning -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0"
+                style="background:#fffbeb; border:1px solid #fde68a; border-radius:16px; margin:0 0 24px;">
+                <tr>
+                  <td style="padding:16px 20px;">
+                    <p style="margin:0; font-size:14px; line-height:1.7; color:#92400e;">
+                      ⚠️ Pour votre sécurité, conservez ces identifiants confidentiels. Votre accès dépend du mode
+                      activé par votre médecin.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- CTA -->
+              <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto 24px;">
+                <tr>
+                  <td align="center" style="border-radius:8px; background:#1e88e5;">
+                    <a href="{{ login_link }}"
+                      style="display:inline-block; background:#1e88e5; padding:14px 28px; color:#ffffff; text-decoration:none; font-size:15px; font-weight:700; border-radius:8px;">
+                      🔑 Se connecter à NavinMed
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0; font-size:14px; line-height:1.7; color:#64748b; text-align:center;">
+                Si vous avez des questions, contactez directement <strong>{{ nom_docteur }}</strong>.
+              </p>
+
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background:#f8fafc; border-top:1px solid #e2e8f0; padding:20px 34px; text-align:center;">
+              <p style="margin:0 0 6px; font-size:13px; color:#64748b;">L'équipe NavinMed</p>
+              <p style="margin:0; font-size:11px; color:#94a3b8;">
+                © 2026 NavinMed — Cet email a été envoyé automatiquement. Merci de ne pas y répondre.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
 </body>
+
 </html>

@@ -125,7 +125,7 @@ export default function AssistantsPage() {
   const toggleSuspend = async (a: Assistant) => {
     const newStatut = a.statut === "ACTIF" ? "SUSPENDU" : "ACTIF";
     const label     = a.statut === "ACTIF" ? "suspendu" : "réactivé";
-    setActionLoading(a.id);
+   setActionLoading(a.id);
     try {
       await api.patch(`/assistants/${a.id}/statut`, { statut: newStatut });
       setAssistants(prev =>
@@ -136,7 +136,7 @@ export default function AssistantsPage() {
       showToast("error", "Erreur lors du changement de statut.");
     } finally {
       setActionLoading(null);
-    }
+   }
   };
 
   // ── Delete ────────────────────────────────────────────────────────────────
@@ -161,7 +161,7 @@ export default function AssistantsPage() {
     return matchSearch && matchStatut;
   });
 
-  // ── Stats ─────────────────────────────────────────────────────────────
+  // ── Stats ─────────────────────────────────────────────────────────────────
   const stats = [
     {
       label: "Total", icon: Users, color: "border-l-navin-primary",

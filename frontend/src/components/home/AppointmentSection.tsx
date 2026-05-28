@@ -228,10 +228,11 @@ export default function AppointmentSection() {
         patient_nom: form.nom.trim(),
         patient_telephone: fullPhone,
         patient_email: cleanEmail || null,
+        patient_date_naissance: dateNaissanceStr,
         motif: form.motif.trim() || "Consultation",
         date_heure,
         statut: response.data?.statut || "EN_ATTENTE",
-        docteur: doctors.find((d) => d.id === selectedDocteurId) || null,
+        docteur: doctors.find(d => d.id === selectedDocteurId) || null,
       }));
 
       router.push("/confirmation");
@@ -602,8 +603,8 @@ export default function AppointmentSection() {
                             const now = new Date();
                             const isToday = selectedDate
                               ? selectedDate.getFullYear() === now.getFullYear() &&
-                                selectedDate.getMonth() === now.getMonth() &&
-                                selectedDate.getDate() === now.getDate()
+                              selectedDate.getMonth() === now.getMonth() &&
+                              selectedDate.getDate() === now.getDate()
                               : false;
                             const isPast = isToday && (() => {
                               const [h, m] = c.heure.split(":").map(Number);
@@ -620,13 +621,12 @@ export default function AppointmentSection() {
                                 disabled={isDisabled}
                                 onClick={() => !isDisabled && setSelectedHeure(c.heure)}
                                 title={isPast ? "Créneau déjà passé" : undefined}
-                                className={`py-2 px-3 rounded-xl text-sm font-medium transition-all border ${
-                                  isDisabled
-                                    ? "bg-slate-100 text-slate-300 cursor-not-allowed border-slate-200 line-through"
-                                    : selectedHeure === c.heure
-                                      ? "bg-navin-primary text-white border-navin-primary shadow-md"
-                                      : "bg-white text-slate-600 border-slate-200 hover:border-navin-primary hover:text-navin-primary"
-                                }`}
+                                className={`py-2 px-3 rounded-xl text-sm font-medium transition-all border ${isDisabled
+                                  ? "bg-slate-100 text-slate-300 cursor-not-allowed border-slate-200 line-through"
+                                  : selectedHeure === c.heure
+                                    ? "bg-navin-primary text-white border-navin-primary shadow-md"
+                                    : "bg-white text-slate-600 border-slate-200 hover:border-navin-primary hover:text-navin-primary"
+                                  }`}
                               >
                                 {c.heure}
                               </button>
