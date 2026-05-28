@@ -1,5 +1,3 @@
-# app/ai/rag.py
-
 import requests
 from uuid import UUID
 
@@ -54,6 +52,23 @@ class PatientDocumentChatRequest(BaseModel):
     query: str
     language: str = "fr"
     max_documents: int = Field(default=8, ge=1, le=20)
+
+
+# ─────────────────────────────────────────────────────────────
+# Response cleaning helpers
+# ─────────────────────────────────────────────────────────────
+
+def _clean_response(text: str) -> str:
+    """
+    Nettoie la réponse IA en supprimant les hashtags et formatage indésirable.
+    """
+    # Enlève les hashtags
+    text = text.replace("#", "")
+    
+    # Nettoie les espaces excessifs
+    text = "\n".join(line.rstrip() for line in text.split("\n"))
+    
+    return text.strip()
 
 
 # ─────────────────────────────────────────────────────────────
@@ -262,7 +277,7 @@ def _get_indexed_document_content(doc_id: str) -> str:
 @router.post("/chat")
 async def chat_with_ai(
     body: ChatRequest,
-    current_user: dict = Depends(require_role("DOCTEUR", "ASSISTANT")),
+    current_user: dict = Depends(require_role("DOCTEUR")),
 ):
     """
     Chatbot médical général sans contexte documentaire.
@@ -276,14 +291,14 @@ async def chat_with_ai(
         temperature=0.2,
     )
 
-    return {"answer": answer}
+    return {"answer": _clean_response(answer)}
 
 
 @router.post("/patient-chat")
 async def patient_document_chat(
     body: PatientDocumentChatRequest,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(require_role("DOCTEUR", "ASSISTANT")),
+    current_user: dict = Depends(require_role("DOCTEUR")),
 ):
     """
     Chat IA basé sur les documents OCR d'un patient.
@@ -332,6 +347,7 @@ Règles strictes:
 4. Ne donne jamais un diagnostic définitif.
 5. Mets en évidence les éléments importants: symptômes, traitements, examens, résultats, alertes.
 6. Termine par une note indiquant que le médecin doit valider l'interprétation.
+7. N'utilise PAS de hashtags (#). Réponds en paragraphes professionnels.
 """.strip()
 
     user_prompt = f"""
@@ -351,7 +367,7 @@ QUESTION DU MÉDECIN:
     )
 
     return {
-        "answer": answer,
+        "answer": _clean_response(answer),
         "patient_id": str(body.patient_id),
         "documents_found": len(documents),
         "documents_used": len(usable_documents),
@@ -361,7 +377,7 @@ QUESTION DU MÉDECIN:
 @router.post("/embed")
 def embed_document(
     body: EmbedRequest,
-    current_user: dict = Depends(require_role("DOCTEUR", "ASSISTANT")),
+    current_user: dict = Depends(require_role("DOCTEUR")),
 ):
     """
     Indexer un document dans la base vectorielle Supabase.
@@ -402,7 +418,7 @@ def embed_document(
 @router.post("/rag")
 async def rag_chat(
     body: RagRequest,
-    current_user: dict = Depends(require_role("DOCTEUR", "ASSISTANT")),
+    current_user: dict = Depends(require_role("DOCTEUR")),
 ):
     """
     Chatbot RAG basé sur les documents médicaux indexés.
@@ -459,6 +475,7 @@ Règles strictes:
 4. N'invente jamais de valeurs biologiques, diagnostics, traitements ou antécédents.
 5. Structure la réponse clairement.
 6. Termine par une note indiquant que le médecin doit valider l'interprétation.
+7. N'utilise PAS de hashtags (#). Réponds en paragraphes professionnels structurés.
 
 Format conseillé:
 - Résumé
@@ -485,7 +502,7 @@ QUESTION DU MÉDECIN:
     )
 
     return {
-        "answer": answer,
+        "answer": _clean_response(answer),
         "sources_count": len(results),
         "patient": body.patient_name or None,
     }
@@ -494,7 +511,7 @@ QUESTION DU MÉDECIN:
 @router.post("/summarize")
 async def summarize_document(
     body: SummarizeRequest,
-    current_user: dict = Depends(require_role("DOCTEUR", "ASSISTANT")),
+    current_user: dict = Depends(require_role("DOCTEUR")),
 ):
     """
     Résumé clinique structuré d'un document médical indexé.
@@ -529,6 +546,7 @@ Règles:
 - Sois précis et concis.
 - N'ajoute aucune information absente du document.
 - Mets en évidence les valeurs ou éléments anormaux si le document les mentionne.
+- N'utilise PAS de hashtags (#). Réponds en paragraphes professionnels.
 """.strip()
 
     answer = await generate_ai_response(
@@ -540,7 +558,7 @@ Règles:
     )
 
     return {
-        "summary": answer,
+        "summary": _clean_response(answer),
         "doc_id": body.doc_id,
     }
 
@@ -548,7 +566,7 @@ Règles:
 @router.post("/patient-summary")
 async def patient_summary(
     body: RagRequest,
-    current_user: dict = Depends(require_role("DOCTEUR", "ASSISTANT")),
+    current_user: dict = Depends(require_role("DOCTEUR")),
 ):
     """
     Résumé complet d'un patient basé sur documents vectorisés.
@@ -597,6 +615,7 @@ Règles:
 - Indique clairement les informations manquantes.
 - N'invente aucune donnée.
 - Utilise un langage médical professionnel.
+- N'utilise PAS de hashtags (#). Réponds en paragraphes professionnels structurés.
 """.strip()
 
     answer = await generate_ai_response(
@@ -614,7 +633,7 @@ Génère un résumé clinique complet.
     )
 
     return {
-        "summary": answer,
+        "summary": _clean_response(answer),
         "patient": patient_name,
         "documents_analyzed": len(results),
     }

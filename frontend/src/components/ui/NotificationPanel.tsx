@@ -15,8 +15,6 @@ import {
 // ── Icônes unifiées en bleu clair ─────────────────────────────────────────────
 const getIconConfig = (type: string) => {
   switch (type) {
-    case "ASSISTANTE_CONNECTEE":
-      return { icon: UserCheck, color: "bg-navin-primary/10 text-navin-primary" };
     case "NOUVELLE_DEMANDE_RDV":
       return { icon: Calendar,  color: "bg-navin-primary/10 text-navin-primary" };
     case "RAPPEL_RDV_NON_CONFIRME":
@@ -27,6 +25,8 @@ const getIconConfig = (type: string) => {
       return { icon: UserCheck, color: "bg-navin-primary/10 text-navin-primary" };
     case "REPONSE_DEMANDE_ASSISTANT":
       return { icon: UserCheck, color: "bg-navin-primary/10 text-navin-primary" };
+    case "ASSISTANT_AJOUTE":
+      return { icon: UserCheck, color: "bg-navin-primary/10 text-navin-primary" };
     default:
       return { icon: Info,      color: "bg-navin-primary/10 text-navin-primary" };
   }
@@ -35,14 +35,6 @@ const getIconConfig = (type: string) => {
 // ── Messages ──────────────────────────────────────────────────────────────────
 function NotifMessage({ notif }: { notif: Notification }) {
   switch (notif.type) {
-    case "ASSISTANTE_CONNECTEE":
-      return (
-        <p className="text-sm leading-snug">
-          <span className="font-bold text-navin-dark">Assistante connectée</span>
-          <br />
-          <span className="text-slate-500 font-normal">{notif.message}</span>
-        </p>
-      );
     case "NOUVELLE_DEMANDE_RDV":
       return (
         <p className="text-sm leading-snug">
@@ -77,6 +69,14 @@ function NotifMessage({ notif }: { notif: Notification }) {
         </p>
       );
     }
+    case "ASSISTANT_AJOUTE":
+      return (
+        <p className="text-sm leading-snug">
+          <span className="font-bold text-navin-dark">Nouveau membre d'équipe</span>
+          <br />
+          <span className="text-slate-500 font-normal">{notif.message}</span>
+        </p>
+      );
     default:
       return (
         <p className={`text-sm ${!notif.lu ? "font-bold text-navin-dark" : "font-medium text-slate-600"}`}>

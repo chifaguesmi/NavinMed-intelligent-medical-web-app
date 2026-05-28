@@ -103,6 +103,9 @@ class RDVService:
         ancien_statut = rdv.statut
         rdv.statut = statut
 
+        if statut == "ANNULE" and ancien_statut == "CONFIRME":
+            self._send_cancellation_notifications(db, rdv)
+
         if statut == "CONFIRME":
             self._create_patient_if_needed(db, rdv, Patient, DossierMedical, uuid_lib)
 
@@ -115,6 +118,8 @@ class RDVService:
         db.refresh(rdv)
 
         return rdv
+    
+
 
     def _create_patient_if_needed(self, db: Session, rdv, Patient, DossierMedical, uuid_lib):
         if rdv.patient_id is not None or not rdv.patient_nom:
@@ -249,7 +254,48 @@ class RDVService:
                 logger.info("Email confirmation sent for RDV %s", rdv.id)
             except Exception as exc:
                 logger.error("Email confirmation failed for RDV %s: %s", rdv.id, exc)
+    def _send_cancellation_notifications(self, db: Session, rdv):
+        from app.core.config import settings
+        from app.models.docteur import Docteur
+        from app.models.assistant import Assistant, StatutAssistant
 
+        date_formatee = rdv.date_heure.strftime("%d/%m/%Y à %Hh%M")
+
+        docteur = db.query(Docteur).filter(Docteur.id == rdv.docteur_id).first()
+        nom_docteur = f"Dr. {docteur.prenom} {docteur.nom}" if docteur else "votre médecin"
+
+        telephone_docteur = self._get_telephone_docteur(db, rdv.docteur_id)
+
+        assistante = (
+            db.query(Assistant)
+            .filter(
+                Assistant.doctor_related_id == rdv.docteur_id,
+                Assistant.statut == StatutAssistant.ACTIF,
+            )
+            .first()
+        )
+
+        if assistante:
+            telephone_contact = getattr(assistante, "telephone", None) or telephone_docteur or "Non renseigné"
+            contact_label = "la secrétaire"
+        else:
+            telephone_contact = telephone_docteur or "Non renseigné"
+            contact_label = "le médecin"
+
+        if rdv.patient_telephone:
+            try:
+                from app.services.sms import send_sms_cancellation
+                send_sms_cancellation(
+                    telephone=rdv.patient_telephone,
+                    nom_patient=rdv.patient_nom,
+                    nom_docteur=nom_docteur,
+                    date_heure=date_formatee,
+                    telephone_contact=telephone_contact,
+                    contact_label=contact_label,
+                )
+                logger.info("SMS annulation sent for RDV %s", rdv.id)
+            except Exception as exc:
+                logger.error("SMS annulation failed for RDV %s: %s", rdv.id, exc)
     def get_rdv_info_by_token(self, db: Session, cancel_token: str):
         from app.models.rendez_vous import RendezVous
         from app.models.docteur import Docteur

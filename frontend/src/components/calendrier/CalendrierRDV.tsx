@@ -298,17 +298,34 @@ function NewRdvModal({ prefillDate, prefillTime, prefillPatientId, patients, cur
     role: "medecin" | "assistant"; onClose: () => void;
     onCreated: () => Promise<void>; showToast: (t: "success" | "error", m: string) => void;
 }) {
-    const [patientId, setPatientId] = useState(prefillPatientId || "");
-    const [motif,     setMotif]     = useState("");
-    const [date,      setDate]      = useState(format(prefillDate, "yyyy-MM-dd"));
-    const [time,      setTime]      = useState(prefillTime);
-    const [duration,  setDuration]  = useState("1.0");
-    const [saving,    setSaving]    = useState(false);
-    const [errors,    setErrors]    = useState<Record<string, string>>({});
+    const [mode,          setMode]          = useState<"existing" | "new">("existing");
+    const [patientId,     setPatientId]     = useState(prefillPatientId || "");
+    const [motif,         setMotif]         = useState("");
+    const [date,          setDate]          = useState(format(prefillDate, "yyyy-MM-dd"));
+    const [time,          setTime]          = useState(prefillTime);
+    const [duration,      setDuration]      = useState("1.0");
+    const [saving,        setSaving]        = useState(false);
+    const [errors,        setErrors]        = useState<Record<string, string>>({});
+
+    // Champs nouveau patient
+    const [newPatientPrenom,          setNewPatientPrenom]          = useState("");
+    const [newPatientNom,             setNewPatientNom]             = useState("");
+    const [newPatientDateNaissance,   setNewPatientDateNaissance]   = useState("");
+    const [newPatientNumeroTelephone, setNewPatientNumeroTelephone] = useState("");
+    const [newPatientEmail,           setNewPatientEmail]           = useState("");
 
     const validate = () => {
         const e: Record<string, string> = {};
-        if (!patientId) e.patient = "Le patient est requis.";
+
+        if (mode === "existing") {
+            if (!patientId) e.patient = "Le patient est requis.";
+        } else {
+            if (!newPatientPrenom.trim()) e.newPrenom = "Le prénom est requis.";
+            if (!newPatientNom.trim()) e.newNom = "Le nom est requis.";
+            if (!newPatientDateNaissance) e.newDate = "La date de naissance est requise.";
+            if (!newPatientNumeroTelephone.trim()) e.newPhone = "Le téléphone est requis.";
+        }
+
         if (!motif.trim()) e.motif = "Le motif est requis.";
         if (!time) { e.time = "L'heure est requise."; }
         else { const [h] = time.split(":").map(Number); if (h < START_HOUR || h >= 18) e.time = "L'heure doit être entre 08:00 et 18:00."; }
@@ -321,24 +338,82 @@ function NewRdvModal({ prefillDate, prefillTime, prefillPatientId, patients, cur
         if (!validate()) { showToast("error", "Veuillez corriger les erreurs."); return; }
         try {
             setSaving(true);
-            const sel = patients.find(p => p.id === patientId);
-            if (!sel) { showToast("error", "Patient introuvable."); return; }
             const [h, m] = time.split(":").map(Number);
             const dh = new Date(date + "T00:00:00"); dh.setHours(h, m, 0, 0);
-            const nom  = [sel.prenom, sel.nom].filter(Boolean).join(" ").trim() || "Patient inconnu";
-            const tel  = (sel.numero_telephone || sel.telephone || "").trim() || "N/A";
-            const mail = (sel.email || "").trim() || "N/A";
             const p2   = (n: number) => String(n).padStart(2, "0");
             const dateStr = `${dh.getFullYear()}-${p2(dh.getMonth() + 1)}-${p2(dh.getDate())}T${p2(h)}:${p2(m)}:00`;
+
+            let selectedPatientId: string | undefined = undefined;
+            let nom: string = "";
+            let tel: string = "N/A";
+            let mail: string = "N/A";
+
+            if (mode === "existing") {
+                // Patient existant
+                const sel = patients.find(p => p.id === patientId);
+                if (!sel) { showToast("error", "Patient introuvable."); return; }
+                selectedPatientId = sel.id;
+                nom = [sel.prenom, sel.nom].filter(Boolean).join(" ").trim() || "Patient inconnu";
+                tel = (sel.numero_telephone || sel.telephone || "").trim() || "N/A";
+                mail = (sel.email || "").trim() || "N/A";
+            } else {
+                // Nouveau patient - vérifier si existe déjà
+                const newNom = newPatientNom.trim();
+                const newPrenom = newPatientPrenom.trim();
+                const newPhone = newPatientNumeroTelephone.trim();
+                const newDateNaissance = newPatientDateNaissance.trim();
+
+                // ✅ Vérifier si Nom + Date naissance + Téléphone existent déjà
+                const patientExists = patients.some(p => 
+                    (p.nom?.toLowerCase() === newNom.toLowerCase() || !newNom) &&
+                    (p.prenom?.toLowerCase() === newPrenom.toLowerCase() || !newPrenom) &&
+                    (p.numero_telephone === newPhone || p.telephone === newPhone) &&
+                    newPhone
+                );
+
+                if (patientExists) {
+                    showToast("error", "Un patient avec ces informations existe déjà.");
+                    return;
+                }
+
+                // Créer le patient via API
+                try {
+                    const createPatientPayload = {
+                        prenom: newPrenom,
+                        nom: newNom,
+                        numero_telephone: newPhone,
+                        email: newPatientEmail?.trim() || null,
+                        date_naissance: newDateNaissance || null,
+                        docteur_id: doctorId,
+                    };
+                    const patientRes = await api.post("/patients", createPatientPayload);
+                    selectedPatientId = patientRes.data?.id;
+                    nom = `${newPrenom} ${newNom}`.trim();
+                    tel = newPhone;
+                    mail = newPatientEmail?.trim() || "N/A";
+                } catch (err: any) {
+                    console.error(err);
+                    showToast("error", "Erreur lors de la création du patient.");
+                    return;
+                }
+            }
+
+            // Créer le RDV
             const payload: Record<string, unknown> = {
-                docteur_id: doctorId, patient_nom: nom, patient_telephone: tel,
-                patient_email: mail, date_heure: dateStr, motif: motif.trim(), statut: "EN_ATTENTE",
+                docteur_id: doctorId, 
+                patient_nom: nom, 
+                patient_telephone: tel,
+                patient_email: mail, 
+                date_heure: dateStr, 
+                motif: motif.trim(), 
+                statut: "CONFIRME",
             };
-            if (sel.id) payload.patient_id = sel.id;
+            if (selectedPatientId) payload.patient_id = selectedPatientId;
             if (role === "assistant" && currentUserId) payload.assistant_id = currentUserId;
+
             await rendezVousService.create(payload as any);
             await onCreated();
-            showToast("success", `RDV pour ${sel.prenom} ${sel.nom} ajouté !`);
+            showToast("success", `RDV pour ${nom} ajouté !`);
             onClose();
         } catch (err) {
             console.error(err);
@@ -356,48 +431,163 @@ function NewRdvModal({ prefillDate, prefillTime, prefillPatientId, patients, cur
                     <button onClick={onClose}><X size={18} className="text-slate-400 hover:text-slate-600" /></button>
                 </div>
                 <form onSubmit={handleSubmit} className="space-y-4">
-                    <div>
-                        <label className="block text-sm text-slate-600 mb-1">Patient</label>
-                        <select
-                            value={patientId}
-                            onChange={e => { setPatientId(e.target.value); setErrors(p => ({ ...p, patient: "" })); }}
-                            className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-800 ${errors.patient ? "border-red-400" : "border-slate-300"}`}>
-                            <option value="">Sélectionner un patient</option>
-                            {patients.map(p => <option key={p.id} value={p.id}>{p.prenom} {p.nom}</option>)}
-                        </select>
-                        {errors.patient && <p className="text-xs text-red-500 mt-1">{errors.patient}</p>}
+                    {/* ─── Mode sélection ─── */}
+                    <div className="flex gap-2 mb-5">
+                        <button
+                            type="button"
+                            onClick={() => { setMode("existing"); setErrors({}); }}
+                            className={`flex-1 px-4 py-2 rounded-lg text-sm font-semibold transition-all border ${
+                                mode === "existing"
+                                    ? "bg-blue-800 text-white border-blue-800"
+                                    : "bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200"
+                            }`}>
+                            Patient existant
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => { setMode("new"); setErrors({}); }}
+                            className={`flex-1 px-4 py-2 rounded-lg text-sm font-semibold transition-all border ${
+                                mode === "new"
+                                    ? "bg-blue-800 text-white border-blue-800"
+                                    : "bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200"
+                            }`}>
+                            Nouveau patient
+                        </button>
                     </div>
+
+                    {/* ─── Patient existant ─── */}
+                    {mode === "existing" && (
+                        <div>
+                            <label className="block text-sm text-slate-600 mb-1">Patient</label>
+                            <select
+                                value={patientId}
+                                onChange={e => { setPatientId(e.target.value); setErrors(p => ({ ...p, patient: "" })); }}
+                                className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-800 ${errors.patient ? "border-red-400" : "border-slate-300"}`}>
+                                <option value="">Sélectionner un patient</option>
+                                {patients.map(p => <option key={p.id} value={p.id}>{p.prenom} {p.nom}</option>)}
+                            </select>
+                            {errors.patient && <p className="text-xs text-red-500 mt-1">{errors.patient}</p>}
+                        </div>
+                    )}
+
+                    {/* ─── Nouveau patient ─── */}
+                    {mode === "new" && (
+                        <>
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block text-sm text-slate-600 mb-1">Prénom</label>
+                                    <input
+                                        type="text"
+                                        value={newPatientPrenom}
+                                        onChange={e => { setNewPatientPrenom(e.target.value); setErrors(p => ({ ...p, newPrenom: "" })); }}
+                                        placeholder="Prénom"
+                                        className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-800 ${
+                                            errors.newPrenom ? "border-red-400" : "border-slate-300"
+                                        }`}
+                                    />
+                                    {errors.newPrenom && <p className="text-xs text-red-500 mt-1">{errors.newPrenom}</p>}
+                                </div>
+                                <div>
+                                    <label className="block text-sm text-slate-600 mb-1">Nom</label>
+                                    <input
+                                        type="text"
+                                        value={newPatientNom}
+                                        onChange={e => { setNewPatientNom(e.target.value); setErrors(p => ({ ...p, newNom: "" })); }}
+                                        placeholder="Nom"
+                                        className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-800 ${
+                                            errors.newNom ? "border-red-400" : "border-slate-300"
+                                        }`}
+                                    />
+                                    {errors.newNom && <p className="text-xs text-red-500 mt-1">{errors.newNom}</p>}
+                                </div>
+                            </div>
+                            <div>
+                                <label className="block text-sm text-slate-600 mb-1">Date de naissance</label>
+                                <input
+                                    type="date"
+                                    value={newPatientDateNaissance}
+                                    onChange={e => { setNewPatientDateNaissance(e.target.value); setErrors(p => ({ ...p, newDate: "" })); }}
+                                    className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-800 ${
+                                        errors.newDate ? "border-red-400" : "border-slate-300"
+                                    }`}
+                                />
+                                {errors.newDate && <p className="text-xs text-red-500 mt-1">{errors.newDate}</p>}
+                            </div>
+                            <div>
+                                <label className="block text-sm text-slate-600 mb-1">Téléphone</label>
+                                <input
+                                    type="tel"
+                                    value={newPatientNumeroTelephone}
+                                    onChange={e => { setNewPatientNumeroTelephone(e.target.value); setErrors(p => ({ ...p, newPhone: "" })); }}
+                                    placeholder="20123456789"
+                                    className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-800 ${
+                                        errors.newPhone ? "border-red-400" : "border-slate-300"
+                                    }`}
+                                />
+                                {errors.newPhone && <p className="text-xs text-red-500 mt-1">{errors.newPhone}</p>}
+                            </div>
+                            <div>
+                                <label className="block text-sm text-slate-600 mb-1">Email (optionnel)</label>
+                                <input
+                                    type="email"
+                                    value={newPatientEmail}
+                                    onChange={e => setNewPatientEmail(e.target.value)}
+                                    placeholder="email@example.com"
+                                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-800"
+                                />
+                            </div>
+                        </>
+                    )}
+
+                    {/* ─── Motif RDV ─── */}
                     <div>
                         <label className="block text-sm text-slate-600 mb-1">Motif</label>
                         <div className="relative">
                             <Stethoscope size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                             <input
-                                type="text" placeholder="Ex: Consultation générale" value={motif}
+                                type="text" 
+                                placeholder="Ex: Consultation générale" 
+                                value={motif}
                                 onChange={e => { setMotif(e.target.value); setErrors(p => ({ ...p, motif: "" })); }}
-                                className={`w-full pl-9 pr-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-800 ${errors.motif ? "border-red-400" : "border-slate-300"}`}
+                                className={`w-full pl-9 pr-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-800 ${
+                                    errors.motif ? "border-red-400" : "border-slate-300"
+                                }`}
                             />
                         </div>
                         {errors.motif && <p className="text-xs text-red-500 mt-1">{errors.motif}</p>}
                     </div>
+
+                    {/* ─── Date & Heure ─── */}
                     <div className="grid grid-cols-2 gap-3">
                         <div>
                             <label className="block text-sm text-slate-600 mb-1">Date</label>
-                            <input type="date" value={date} onChange={e => setDate(e.target.value)}
-                                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-800" />
+                            <input 
+                                type="date" 
+                                value={date} 
+                                onChange={e => setDate(e.target.value)}
+                                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-800" 
+                            />
                         </div>
                         <div>
                             <label className="block text-sm text-slate-600 mb-1">Heure</label>
                             <input
-                                type="time" value={time}
+                                type="time" 
+                                value={time}
                                 onChange={e => { setTime(e.target.value); setErrors(p => ({ ...p, time: "" })); }}
-                                className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-800 ${errors.time ? "border-red-400" : "border-slate-300"}`}
+                                className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-800 ${
+                                    errors.time ? "border-red-400" : "border-slate-300"
+                                }`}
                             />
                             {errors.time && <p className="text-xs text-red-500 mt-1">{errors.time}</p>}
                         </div>
                     </div>
+
+                    {/* ─── Durée ─── */}
                     <div>
                         <label className="block text-sm text-slate-600 mb-1">Durée prévue</label>
-                        <select value={duration} onChange={e => setDuration(e.target.value)}
+                        <select 
+                            value={duration} 
+                            onChange={e => setDuration(e.target.value)}
                             className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-800">
                             <option value="0.5">30 minutes</option>
                             <option value="0.75">45 minutes</option>
@@ -406,12 +596,18 @@ function NewRdvModal({ prefillDate, prefillTime, prefillPatientId, patients, cur
                             <option value="2.0">2 heures</option>
                         </select>
                     </div>
+
+                    {/* ─── Boutons ─── */}
                     <div className="flex items-center gap-3 pt-2">
-                        <button type="submit" disabled={saving}
+                        <button 
+                            type="submit" 
+                            disabled={saving}
                             className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-blue-800 hover:bg-blue-900 text-white text-sm font-semibold disabled:opacity-60">
                             <Plus size={15} /> {saving ? "Enregistrement..." : "Enregistrer"}
                         </button>
-                        <button type="button" onClick={onClose}
+                        <button 
+                            type="button" 
+                            onClick={onClose}
                             className="px-4 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm hover:bg-slate-50">
                             Annuler
                         </button>
@@ -525,7 +721,6 @@ function SlotGrid({ disponibilites, rdvsOnDay, selectedDate, onSlotClick }: {
     const jouridx  = dow === 0 ? 6 : dow - 1;
     const dayDispos = disponibilites.filter(d => d.jour_semaine === jouridx);
     if (dayDispos.length === 0) return null;
-    // ✅ CORRECTION : Dédupliquer les slots avec Set pour éviter les clés dupliquées React
     const allSlots = Array.from(new Set(dayDispos.flatMap(d => computeSlots(d.heure_debut, d.heure_fin, d.duree_consultation))));
     return (
         <div className="mb-5 p-4 rounded-xl bg-slate-50 border border-slate-100">
@@ -562,7 +757,6 @@ function SlotGrid({ disponibilites, rdvsOnDay, selectedDate, onSlotClick }: {
 
 // ─── Main Inner Component ─────────────────────────────────────────────────────
 function CalendrierRDVInner({ role, sidebar, guard: Guard }: CalendrierRDVProps) {
-    // ── State ──────────────────────────────────────────────────────────────────
     const [viewMode,      setViewMode]      = useState<ViewMode>("agenda");
     const [events,        setEvents]        = useState<RdvEvent[]>([]);
     const [patients,      setPatients]      = useState<PatientItem[]>([]);
@@ -590,7 +784,6 @@ function CalendrierRDVInner({ role, sidebar, guard: Guard }: CalendrierRDVProps)
         setToast({ type, message }); setTimeout(() => setToast(null), 3500);
     };
 
-    // ── Data loading ───────────────────────────────────────────────────────────
     const loadEvents = async (docteurId: string) => {
         try {
             const rdvRes = await rendezVousService.getByDoctor(docteurId);
@@ -639,10 +832,8 @@ function CalendrierRDVInner({ role, sidebar, guard: Guard }: CalendrierRDVProps)
             }
         };
         fetchData();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [weekBase, role]);
 
-    // ── Handlers ───────────────────────────────────────────────────────────────
     const handleAddDispo = async (d: Omit<Disponibilite, "id" | "actif">) => {
         setSavingDispo(true);
         try {
@@ -684,7 +875,6 @@ function CalendrierRDVInner({ role, sidebar, guard: Guard }: CalendrierRDVProps)
         }
     };
 
-    // ── Derived data ───────────────────────────────────────────────────────────
     const rdvsOnSelectedDay = events.filter(e => isSameDay(e.date, selectedDate));
     const todayAppointments = events.filter(e => isSameDay(e.date, selectedDate) && e.status === "confirmed").sort((a, b) => a.start - b.start);
     const pendingEvents     = events.filter(e => e.status === "pending");
@@ -714,7 +904,6 @@ function CalendrierRDVInner({ role, sidebar, guard: Guard }: CalendrierRDVProps)
             : []),
     ];
 
-    // ── Render ─────────────────────────────────────────────────────────────────
     const content = (
         <div className="flex min-h-screen bg-slate-50">
             {sidebar}
@@ -1000,9 +1189,13 @@ function CalendrierRDVInner({ role, sidebar, guard: Guard }: CalendrierRDVProps)
 
             {showModal && (
                 <NewRdvModal
-                    prefillDate={prefillDate} prefillTime={prefillTime}
+                    prefillDate={prefillDate} 
+                    prefillTime={prefillTime}
                     prefillPatientId={searchParams.get("patient_id") || ""}
-                    patients={patients} currentUserId={currentUserId} doctorId={doctorId} role={role}
+                    patients={patients} 
+                    currentUserId={currentUserId} 
+                    doctorId={doctorId} 
+                    role={role}
                     onClose={() => setShowModal(false)}
                     onCreated={async () => { if (doctorId) await loadEvents(doctorId); }}
                     showToast={showToast}
