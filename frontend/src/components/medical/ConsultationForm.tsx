@@ -117,7 +117,7 @@ setPatients(mapped);
 
     setLoading(true);
     try {
-      await docteurService.createConsultation(docteurId, {
+      const consultationResponse = await docteurService.createConsultation(docteurId, {
         patient_id: selectedPatient.id,
         docteur_id: docteurId,
         patient_nom: formData.patient_nom,
@@ -127,8 +127,18 @@ setPatients(mapped);
         note: formData.note || null,
       });
 
-      showToast('success', 'Consultation enregistrée avec succès !');
-      setTimeout(() => router.push('/medecin/consultations'), 1500);
+      const consultationId = consultationResponse?.id || consultationResponse?.consultation_id;
+
+      showToast('success', 'Consultation enregistrée ! Redirection vers l\'ordonnance...');
+      setTimeout(() => {
+        localStorage.setItem("current_patient_id",       selectedPatient.id);
+        localStorage.setItem("current_patient_nom",      formData.patient_nom);
+        localStorage.setItem("docteur_id",               String(docteurId));
+        localStorage.setItem("current_motif",            formData.motif);
+        localStorage.setItem("current_note",             formData.note);
+        localStorage.setItem("current_consultation_id",  consultationId || "");
+        router.push(`/medecin/ordonnance?patient_id=${selectedPatient.id}&patient_nom=${encodeURIComponent(formData.patient_nom)}&docteur_id=${docteurId}&consultation_id=${consultationId}`);
+      }, 1500);
     } catch (err: unknown) {
       const msg = (err as Record<string, unknown>)?.detail || (err as Record<string, unknown>)?.message || 'Erreur lors de la création de la consultation.';
       showToast('error', String(msg));
