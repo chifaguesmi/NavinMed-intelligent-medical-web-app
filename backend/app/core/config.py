@@ -1,6 +1,8 @@
 from typing import List
 
-from pydantic import field_validator
+import warnings
+
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -49,7 +51,7 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     DEEPSEEK_API_KEY: str = ""
     NVIDIA_API_KEY: str = ""
-
+    GROQ_API_KEY: str = ""
     SMS_ENABLED: bool = False
     SMS_PROVIDER: str = "mock"
 
@@ -59,6 +61,27 @@ class Settings(BaseSettings):
 
     INFOBIP_API_KEY: str = ""
     INFOBIP_BASE_URL: str = ""
+
+    @model_validator(mode="after")
+    def check_secret_key(self):
+        """Refuse to start in production with a weak/default JWT secret."""
+        weak = (
+            not self.SECRET_KEY
+            or self.SECRET_KEY.startswith("change-this-secret-key")
+            or len(self.SECRET_KEY) < 32
+        )
+        if weak:
+            if self.DEBUG:
+                warnings.warn(
+                    "SECRET_KEY is weak or default - OK for local DEBUG only.",
+                    stacklevel=2,
+                )
+            else:
+                raise ValueError(
+                    "SECRET_KEY is missing/weak. Set a random value of 32+ chars in backend/.env "
+                    "(e.g. python -c \"import secrets; print(secrets.token_urlsafe(48))\")."
+                )
+        return self
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

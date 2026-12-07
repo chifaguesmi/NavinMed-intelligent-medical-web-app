@@ -1,41 +1,53 @@
-# navin-medical-app
+# NavinMed
 
-**Application Web Intelligente d'Aide à la Pratique Médicale pour Médecins et Dentistes**
+Application web intelligente d'aide à la pratique médicale pour médecins et dentistes.
 
-## Architecture
+## Stack
+
+- **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS (`frontend/`)
+- **Backend:** FastAPI, SQLAlchemy, Alembic, PostgreSQL (`backend/`)
+- **IA / RAG:** Supabase (pgvector) + Gemini ; recommandation médicaments (XGBoost/TF-IDF dans `ml/`)
+
+## Structure
 
 ```
-navin-medical-app/
-├── frontend/          # Next.js + Tailwind CSS
-│   └── src/app/      # Pages (App Router)
-└── backend/           # FastAPI
-    └── app/          # Application Python
+frontend/   Next.js (App Router) - src/app, components, services, lib
+backend/    FastAPI - app/{api,services,repositories,models,schemas}, alembic/
+ml/         Entraînement du modèle de recommandation
 ```
 
-## Technologies
+## Démarrage
 
-- **Frontend:** Next.js 15, React 19, TypeScript, Tailwind CSS
-- **Backend:** FastAPI, Python 3.11+
-
-## Installation
-
-### Backend
+### 1. Backend
 ```bash
 cd backend
-python -m venv venv
-source venv/bin/activate
+python -m venv .venv
+.venv\Scripts\activate          # Windows  (Linux/macOS: source .venv/bin/activate)
 pip install -r requirements.txt
-uvicorn app.main:app --reload
+copy .env.example .env          # puis remplir les vraies valeurs (jamais commité)
+alembic upgrade head
+python seed_admin.py            # crée le compte admin (ADMIN_EMAIL / ADMIN_PASSWORD du .env)
+uvicorn app.main:app --reload   # http://localhost:8000/docs
 ```
 
-### Frontend
+> `SECRET_KEY` doit faire 32 caractères minimum, sinon le backend refuse de démarrer
+> (sauf `DEBUG=True` en local). Générer : `python -c "import secrets; print(secrets.token_urlsafe(48))"`
+
+### 2. Frontend
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run dev                     # http://localhost:3000
 ```
+Variable optionnelle : `NEXT_PUBLIC_API_URL` (défaut `http://127.0.0.1:8000`).
+
+Ou lancer les deux d'un coup sous Windows : `start.bat`.
+
+## Sécurité
+
+- Ne jamais commiter `.env`, `token.txt` ni le dossier `backend/uploads/` (photos et documents patients).
+- Les scripts de test à la racine utilisent des comptes de test uniquement ; ne pas les exécuter sur une base réelle.
 
 ## Documentation
 
-Voir [ARCHITECTURE.md](./ARCHITECTURE.md) pour les détails de l'architecture.
-# navin-medical-app
+Voir [ARCHITECTURE.md](./ARCHITECTURE.md) et [frontend/FRONTEND_ARCHITECTURE.md](./frontend/FRONTEND_ARCHITECTURE.md).

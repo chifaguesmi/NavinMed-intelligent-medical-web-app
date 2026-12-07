@@ -21,7 +21,7 @@ import app.models  # noqa: F401
 
 
 # ── Setup Logging ──────────────────────────────────────────────────────────────
-logging.basicConfig(level=logging.DEBUG)
+logging.basicConfig(level=logging.DEBUG if settings.DEBUG else logging.INFO)
 logger = logging.getLogger("navinmed")
 logger.setLevel(logging.INFO)
 

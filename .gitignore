@@ -103,3 +103,25 @@ Desktop.ini
 .parcel-cache/
 .turbo/
 
+# Uploaded user files (profile photos, medical documents) - never commit
+backend/uploads/
+
+# Local secrets / tokens
+token.txt
+*.token
+.env.*
+!.env.example
+!backend/.env.example
+
+# Local debug scratch
+all-files.txt
+allfiles.txt
+.pytest_cache/
+
+# ML artifacts too large for git (weights, optimizer states, checkpoints) - regenerate with backend/ml/train_*.py
+backend/ml/models/drbert_*/
+*.safetensors
+*.pt
+*.pth
+**/.ipynb_checkpoints/
+backend/ml/Untitled.ipynb

@@ -9,7 +9,7 @@ echo.
 
 REM Démarrer le Backend dans une nouvelle fenêtre
 echo [1] Demarrage Backend sur http://localhost:8000
-start cmd /k "cd backend && .venv\Scripts\Activate.ps1 && python -m uvicorn app.main:app --reload"
+start cmd /k "cd backend && .venv\Scripts\activate.bat && python -m uvicorn app.main:app --reload"
 
 REM Attendre un peu que le backend démarre
 timeout /t 3 /nobreak

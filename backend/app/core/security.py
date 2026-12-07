@@ -38,7 +38,8 @@ def create_refresh_token(user_id: str, role: str) -> str:
     return _create_token(data, timedelta(days=7), "refresh")
 
 
-def decode_token(token: str) -> dict[str, Any]:
+def decode_token(token: str) -> Optional[dict[str, Any]]:
+    """Return the payload, or None if the token is invalid/expired."""
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         return payload
