@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { authService } from "@/services/auth.service";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+const API_BASE = "";
 
 const toAbsoluteUrl = (url?: string): string => {
   if (!url) return "";

@@ -12,7 +12,7 @@ import MessagesPanel from "@/components/ui/MessagesPanel";
 import docteurService from "@/services/docteurService";
 import { assistantService } from "@/services/assistant.service";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+const API_BASE = "";
 const toAbsolute = (url?: string) => {
     if (!url) return "";
     if (url.startsWith("http")) return url;

@@ -1,5 +1,4 @@
 from fastapi import APIRouter
-
 from app.api.v1.auth import router as auth_router
 from app.api.v1.maps import router as maps_router
 from app.api.v1.docteur import router as docteur_router
@@ -21,6 +20,7 @@ from app.api.v1.rendez_vous import router as rendez_vous_router
 from app.api.v1.patients import router as patients_router
 from app.api.v1.assistant import router as assistant_router
 from app.api.v1.disponibilite import router as disponibilite_router
+from app.api.v1.ai_recommendation import router as ai_recommendation_router
 router = APIRouter()
 
 router.include_router(auth_router)
@@ -48,5 +48,5 @@ router.include_router(patients_router)
 router.include_router(assistant_router)
 router.include_router(disponibilite_router)
 router.include_router(avis_router)
-
+router.include_router(ai_recommendation_router)
 api_router = router

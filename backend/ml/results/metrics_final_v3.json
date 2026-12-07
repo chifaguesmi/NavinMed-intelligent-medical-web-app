@@ -1,0 +1,53 @@
+[
+  {
+    "model": "Random Forest",
+    "accuracy": 0.984,
+    "precision": 0.9875,
+    "recall": 0.9794,
+    "f1": 0.9834,
+    "auc_roc": 0.9987,
+    "cv_mean": 0.9822,
+    "cv_std": 0.0035
+  },
+  {
+    "model": "XGBoost",
+    "accuracy": 0.989,
+    "precision": 0.9778,
+    "recall": 1.0,
+    "f1": 0.9888,
+    "auc_roc": 0.9996
+  },
+  {
+    "model": "Logistic Regression",
+    "accuracy": 0.809,
+    "precision": 0.7259,
+    "recall": 0.9729,
+    "f1": 0.8314,
+    "auc_roc": 0.8607
+  },
+  {
+    "model": "CamemBERT",
+    "accuracy": 0.9955,
+    "precision": 0.9909,
+    "recall": 1.0,
+    "f1": 0.9954,
+    "auc_roc": 0.9993
+  },
+  {
+    "model": "DrBERT (Médecine Générale FR)",
+    "accuracy": 0.9971,
+    "precision": 0.9969,
+    "recall": 0.999,
+    "f1": 0.9979,
+    "auc_roc": 1.0
+  },
+  {
+    "model": "DrBERT V3 (camembert-base, dataset V3, seuil 0.65)",
+    "accuracy": 0.9625,
+    "precision": 0.9744,
+    "recall": 0.95,
+    "f1": 0.962,
+    "auc_roc": 0.9944,
+    "threshold": 0.65
+  }
+]

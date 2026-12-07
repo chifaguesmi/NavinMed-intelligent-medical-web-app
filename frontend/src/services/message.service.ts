@@ -55,7 +55,7 @@ const messageService = {
     return list
   .filter((item: any) => item?.contact?.id || item?.user_id)
   .map((item: any) => {
-    const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+    const API_BASE = "";
     const toAbsolute = (url?: string) => {
       if (!url) return "";
       if (url.startsWith("http")) return url;

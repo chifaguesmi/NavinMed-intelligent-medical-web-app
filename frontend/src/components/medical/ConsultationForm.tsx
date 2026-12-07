@@ -28,6 +28,7 @@ export default function ConsultationForm() {
     patient_age: '',
     motif: '',
     note: '',
+    allergies: '',
   });
 
   const [date, setDate] = useState<Date | null>(null);
@@ -136,6 +137,7 @@ setPatients(mapped);
         localStorage.setItem("docteur_id",               String(docteurId));
         localStorage.setItem("current_motif",            formData.motif);
         localStorage.setItem("current_note",             formData.note);
+        localStorage.setItem("current_allergies",        formData.allergies);
         localStorage.setItem("current_consultation_id",  consultationId || "");
         router.push(`/medecin/ordonnance?patient_id=${selectedPatient.id}&patient_nom=${encodeURIComponent(formData.patient_nom)}&docteur_id=${docteurId}&consultation_id=${consultationId}`);
       }, 1500);
@@ -260,6 +262,24 @@ setPatients(mapped);
                 onChange={handleChange}
                 placeholder="Notes sur l'état du patient..."
                 rows={5}
+                className="input-navin pl-9 resize-none"
+              />
+            </div>
+          </div>
+
+          {/* Allergies (optionnel) */}
+          <div>
+            <label className="label-navin">
+              Allergies <span className="text-slate-400 font-normal text-xs">(optionnel)</span>
+            </label>
+            <div className="relative">
+              <FileText size={14} className="absolute left-3 top-4 text-slate-400" />
+              <textarea
+                name="allergies"
+                value={formData.allergies}
+                onChange={handleChange}
+                placeholder="Ex: Pénicilline, aspirine, fruits de mer..."
+                rows={3}
                 className="input-navin pl-9 resize-none"
               />
             </div>

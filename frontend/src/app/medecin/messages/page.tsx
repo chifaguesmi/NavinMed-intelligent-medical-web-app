@@ -12,7 +12,7 @@ import messageService, { Contact, ChatMessage } from "@/services/message.service
 import { authService } from "@/services/auth.service";
 import { formatHeure } from "@/lib/dateUtils";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+const API_BASE = "";
 const toAbsolute = (url?: string) => {
   if (!url) return "";
   if (url.startsWith("http")) return url;
@@ -80,6 +80,7 @@ export default function MessagesPage() {
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data);
       if (data.error) return;
+      if (data.type && data.type !== "message") return;
       const msg: ChatMessage = data;
       if (msg.sender_id === currentUserIdRef.current) {
         setMessages((prev) => {

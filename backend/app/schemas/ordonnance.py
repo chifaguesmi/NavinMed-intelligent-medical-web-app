@@ -7,7 +7,11 @@ from uuid import UUID
 class OrdonnanceLigneCreate(BaseModel):
     medicament: str
     dosage: Optional[str] = None
+    frequence: Optional[str] = None
     duree: Optional[int] = None
+    quantite: Optional[int] = None
+    voie_administration: Optional[str] = None
+    instructions: Optional[str] = None
 
 
 class OrdonnanceLigneResponse(BaseModel):
@@ -15,7 +19,11 @@ class OrdonnanceLigneResponse(BaseModel):
     ordonnance_id: UUID
     medicament: str
     dosage: Optional[str] = None
+    frequence: Optional[str] = None
     duree: Optional[int] = None
+    quantite: Optional[int] = None
+    voie_administration: Optional[str] = None
+    instructions: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -49,8 +57,11 @@ class OrdonnanceResponse(BaseModel):
     consultation_id: Optional[UUID] = None
     patient_id: Optional[UUID] = None
     docteur_id: Optional[UUID] = None
+    statut: Optional[str] = None
     date_creation: Optional[datetime] = None
+    date_expiration: Optional[datetime] = None
     notes: Optional[str] = None
+    renouvellement: Optional[int] = None
 
     lignes: List[OrdonnanceLigneResponse] = []
 

@@ -17,3 +17,7 @@ from app.models.admin import Admin
 from app.models.assistant_ai import AssistantAI
 from app.models.reset_token import ResetToken
 from app.models.avis import Avis
+from app.models.patient_allergy import PatientAllergy
+from app.models.drug_alert import DrugAlert
+from app.models.ai_audit_log import AiAuditLog
+from app.models.banned_molecule import BannedMolecule

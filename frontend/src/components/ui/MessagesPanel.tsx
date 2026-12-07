@@ -99,6 +99,7 @@ export default function MessagesPanel() {
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data);
       if (data.error) return;
+      if (data.type && data.type !== "message") return;
       const msg: ChatMessage = data;
 
       // Message envoyé par moi (confirmé serveur)

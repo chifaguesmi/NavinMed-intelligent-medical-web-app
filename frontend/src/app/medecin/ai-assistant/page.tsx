@@ -11,6 +11,7 @@ import jsPDF from "jspdf";
 import Sidebar from "@/components/layout/Sidebar";
 import NotificationPanel from "@/components/ui/NotificationPanel";
 import MessagesPanel from "@/components/ui/MessagesPanel";
+import AiSuggestions from "@/components/medical/AiSuggestions";
 import api from "@/lib/api";
 import {
   Bot,
@@ -976,12 +977,21 @@ export default function AideDecisionPage() {
               </div>
 
               <div>
-                <h1 className="text-xl font-bold text-white">
-                  Assistant IA Médical
-                </h1>
-                <p className="text-white/60 text-xs">
-                  Aide à la décision · Rapports médicaux · NavinMed AI
-                </p>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-xl font-bold text-white">
+                    Assistant IA Médical
+                  </h1>
+                  <div className="flex items-center gap-1 bg-white/15 px-2 py-0.5 rounded-full">
+                    <Sparkles size={11} className="text-yellow-300" />
+                    <span className="text-white/90 text-xs font-medium">NavinMed AI</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+                  <p className="text-white/60 text-xs">
+                    Aide à la décision · Rapports médicaux · En ligne
+                  </p>
+                </div>
               </div>
             </div>
 
@@ -997,7 +1007,12 @@ export default function AideDecisionPage() {
               {QUICK_ACTIONS.map((action) => (
                 <button
                   key={action.label}
-                  onClick={() => sendQuery(action.prompt)}
+                  onClick={() => {
+                    sendQuery(action.prompt);
+                    window.dispatchEvent(
+                      new CustomEvent("ai-quick-action", { detail: action.prompt })
+                    );
+                  }}
                   disabled={loading}
                   className="flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white/90 text-xs font-medium px-3 py-1.5 rounded-full transition-all hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
@@ -1063,6 +1078,12 @@ export default function AideDecisionPage() {
           </div>
 
           <div className="w-80 flex-shrink-0 border-l border-slate-200 bg-white overflow-y-auto hidden lg:block">
+
+            {/* Panneau AiSuggestions — diagnostics, interactions, recommandations */}
+            <div className="p-4 border-b border-slate-100">
+              <AiSuggestions />
+            </div>
+
             {reports.length > 0 && (
               <div className="p-5 border-b border-slate-200">
                 <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">

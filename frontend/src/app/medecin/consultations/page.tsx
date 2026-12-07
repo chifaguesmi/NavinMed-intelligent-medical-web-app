@@ -6,10 +6,9 @@ import NotificationPanel from "@/components/ui/NotificationPanel";
 import MessagesPanel from "@/components/ui/MessagesPanel";
 import docteurService from "@/services/docteurService";
 import { authService } from "@/services/auth.service";
-import { formatDateHeure } from "@/lib/dateUtils";
 import {
   Search, Calendar, Plus, CheckCircle, Clock, Users,
-  ChevronLeft, ChevronRight, Pencil, Trash2, FileText
+  ChevronLeft, ChevronRight, Pencil, Trash2, FileText, Pill
 } from "lucide-react";
 import Link from "next/link";
 
@@ -18,11 +17,13 @@ type StatutType = "Terminée" | "En cours" | "En attente";
 type ConsultationRow = {
   id: string;
   patient: string;
+  patient_id?: string;
   age: number;
   date: string;
   motif: string;
   statut: StatutType;
   note_pdf_url?: string;
+  docteur_id?: string;
 };
 
 const STATUT_STYLES: Record<StatutType, string> = {
@@ -50,18 +51,20 @@ export default function ConsultationPage() {
         const mapped: ConsultationRow[] = items.map((c: {
           id: string;
           patient_nom: string;
+          patient_id?: string;
           patient_age: string;
           date_consultation: string;
           motif: string;
           statut?: string;
           note?: string;
           note_pdf_url?: string;
-          note?: string;
         }) => {
           const dt = c.date_consultation ? new Date(c.date_consultation) : null;
           return {
             id: c.id,
             patient: c.patient_nom || "Inconnu",
+            patient_id: c.patient_id,
+            docteur_id: docteurId,
             age: parseInt(c.patient_age) || 0,
             date: dt ? dt.toLocaleString("fr-FR", {
               day: "2-digit", month: "2-digit", year: "numeric",
@@ -70,7 +73,7 @@ export default function ConsultationPage() {
             motif: c.motif || "",
             statut: (c.statut || "En attente") as StatutType,
             note_pdf_url: c.note
-              ? `${process.env.NEXT_PUBLIC_API_URL}/medecins/${docteurId}/consultations/${c.id}/telecharger-pdf`
+              ? `/api/v1/medecins/${docteurId}/consultations/${c.id}/telecharger-pdf`
               : undefined, // ✅
           };
         });
@@ -243,12 +246,16 @@ export default function ConsultationPage() {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
+                        <Link href={`/medecin/ordonnance?patient_id=${c.patient_id}&patient_nom=${encodeURIComponent(c.patient)}&docteur_id=${c.docteur_id}&consultation_id=${c.id}`}
+                          className="w-7 h-7 rounded-lg bg-blue-50 flex items-center justify-center hover:bg-blue-500 group transition-colors" title="Voir ordonnance">
+                          <Pill size={13} className="text-blue-500 group-hover:text-white" />
+                        </Link>
                         <Link href={`/medecin/consultations/${c.id}/modifier`}
-                          className="w-7 h-7 rounded-lg bg-navin-light flex items-center justify-center hover:bg-navin-primary group transition-colors">
+                          className="w-7 h-7 rounded-lg bg-navin-light flex items-center justify-center hover:bg-navin-primary group transition-colors" title="Modifier">
                           <Pencil size={13} className="text-navin-primary group-hover:text-white" />
                         </Link>
                         <button onClick={() => handleDelete(c.id)}
-                          className="w-7 h-7 rounded-lg bg-red-50 flex items-center justify-center hover:bg-red-500 group transition-colors">
+                          className="w-7 h-7 rounded-lg bg-red-50 flex items-center justify-center hover:bg-red-500 group transition-colors" title="Supprimer">
                           <Trash2 size={13} className="text-red-500 group-hover:text-white" />
                         </button>
                       </div>

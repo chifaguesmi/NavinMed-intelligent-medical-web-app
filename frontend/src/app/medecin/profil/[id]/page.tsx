@@ -11,7 +11,7 @@ import NotificationPanel from "@/components/ui/NotificationPanel";
 import docteurService, { DocteurProfil } from "@/services/docteurService";
 import { assistantService } from "@/services/assistant.service";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+const API_BASE = "";
 const toAbsolute = (url?: string) => {
   if (!url || url === "string") return "";
   if (url.startsWith("http")) return url;

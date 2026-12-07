@@ -1,0 +1,38 @@
+{
+  "test_type": "noisy_clinical_option_c",
+  "n_examples": 46,
+  "global_metrics": {
+    "accuracy": 0.8043,
+    "precision": 0.8462,
+    "recall": 0.9167,
+    "f1": 0.88,
+    "auc_roc": 0.7444
+  },
+  "per_category": {
+    "abréviation": {
+      "n": 10,
+      "accuracy": 0.9,
+      "errors": 1
+    },
+    "sans accent": {
+      "n": 10,
+      "accuracy": 0.9,
+      "errors": 1
+    },
+    "darija": {
+      "n": 8,
+      "accuracy": 0.875,
+      "errors": 1
+    },
+    "télégraphique": {
+      "n": 8,
+      "accuracy": 1.0,
+      "errors": 0
+    },
+    "faux positif": {
+      "n": 10,
+      "accuracy": 0.4,
+      "errors": 6
+    }
+  }
+}

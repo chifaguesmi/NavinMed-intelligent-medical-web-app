@@ -32,6 +32,7 @@ export default function ModifierConsultationPage() {
     patient_age: '',
     motif: '',
     note: '',
+    allergies: '',
   });
   const [toast, setToast] = useState<{ type: 'success' | 'error' | null; message: string }>({
     type: null, message: '',
@@ -80,6 +81,7 @@ export default function ModifierConsultationPage() {
           patient_age: consultation.patient_age || '',
           motif: consultation.motif || '',
           note: consultation.note || '',
+          allergies: consultation.allergies || '',
         });
 
         if (consultation.date_consultation) {
@@ -144,9 +146,19 @@ export default function ModifierConsultationPage() {
         date_consultation: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}T${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}:00`,
         motif: formData.motif,
         note: formData.note || null,
+        allergies: formData.allergies || null,
       });
-      showToast('success', 'Consultation modifiée avec succès !');
-      setTimeout(() => router.push('/medecin/consultations'), 1500);
+      showToast('success', 'Consultation modifiée avec succès ! Redirection vers l\'ordonnance...');
+      setTimeout(() => {
+        localStorage.setItem("current_patient_id", selectedPatient?.id || "");
+        localStorage.setItem("current_patient_nom", formData.patient_nom);
+        localStorage.setItem("docteur_id", String(docteurId));
+        localStorage.setItem("current_motif", formData.motif);
+        localStorage.setItem("current_note", formData.note);
+        localStorage.setItem("current_allergies", formData.allergies);
+        localStorage.setItem("current_consultation_id", consultationId);
+        router.push(`/medecin/ordonnance?patient_id=${selectedPatient?.id}&patient_nom=${encodeURIComponent(formData.patient_nom)}&docteur_id=${docteurId}&consultation_id=${consultationId}`);
+      }, 1500);
     } catch (err: unknown) {
       const e = err as { message?: string; detail?: string };
       showToast('error', e?.detail || e?.message || 'Erreur lors de la modification.');
@@ -256,6 +268,19 @@ export default function ModifierConsultationPage() {
                 <FileText size={14} className="absolute left-3 top-4 text-slate-400" />
                 <textarea name="note" value={formData.note} onChange={handleChange}
                   placeholder="Notes sur l'état du patient..." rows={5}
+                  className="input-navin pl-9 resize-none" />
+              </div>
+            </div>
+
+            {/* Allergies (optionnel) */}
+            <div>
+              <label className="label-navin">
+                Allergies <span className="text-slate-400 font-normal text-xs">(optionnel)</span>
+              </label>
+              <div className="relative">
+                <FileText size={14} className="absolute left-3 top-4 text-slate-400" />
+                <textarea name="allergies" value={formData.allergies} onChange={handleChange}
+                  placeholder="Ex: Pénicilline, aspirine, fruits de mer..." rows={3}
                   className="input-navin pl-9 resize-none" />
               </div>
             </div>

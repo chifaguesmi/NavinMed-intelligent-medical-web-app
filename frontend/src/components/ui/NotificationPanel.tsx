@@ -8,9 +8,9 @@ import {
 import notificationService, { Notification } from "@/services/notificationService";
 import { authService } from "@/services/auth.service";
 import {
-  formatExactTime,
+  formatDateHeure,
   formatRelativeTime,
-} from "../../lib/dateUtils";
+} from "@/lib/dateUtils";
 
 // ── Icônes unifiées en bleu clair ─────────────────────────────────────────────
 const getIconConfig = (type: string) => {
@@ -119,6 +119,7 @@ export default function NotificationPanel() {
   const [search,        setSearch]        = useState("");
   const [dateFilter,    setDateFilter]    = useState<DateFilter>("all");
   const panelRef = useRef<HTMLDivElement>(null);
+  const wsRef = useRef<WebSocket | null>(null);
 
   const unreadCount = notifications.filter((n) => !n.lu).length;
 
@@ -167,6 +168,40 @@ export default function NotificationPanel() {
     return () => clearInterval(t);
   }, [userId]);
 
+  // Real-time notifications via WebSocket
+  useEffect(() => {
+    if (!userId) return;
+    const token = localStorage.getItem("auth_token") || "";
+    const wsUrl = `${process.env.NEXT_PUBLIC_WS_URL || "ws://127.0.0.1:8000"}/api/v1/messages/ws/${userId}?token=${encodeURIComponent(token)}`;
+    const ws = new WebSocket(wsUrl);
+    wsRef.current = ws;
+
+    ws.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.type !== "notification") return;
+        const incoming: Notification = {
+          id: data.id,
+          type: data.notif_type,
+          message: data.message,
+          lu: data.lu ?? false,
+          date_envoi: data.date_envoi,
+        };
+        setNotifications((prev) => {
+          if (prev.find((n) => n.id === incoming.id)) return prev;
+          return [incoming, ...prev];
+        });
+      } catch { /* ignore malformed frames */ }
+    };
+
+    ws.onerror = () => {};
+
+    return () => {
+      ws.close();
+      wsRef.current = null;
+    };
+  }, [userId]);
+
   // ── Clic extérieur ───────────────────────────────────────────────────────────
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -183,9 +218,8 @@ export default function NotificationPanel() {
   const filtered = useMemo(
     () =>
       notifications.filter((n) => {
-        const matchSearch =
-          !search.trim() ||
-          n.message.toLowerCase().includes(search.toLowerCase());
+        const msg = (n.message ?? "").toString();
+        const matchSearch = !search.trim() || msg.toLowerCase().includes(search.toLowerCase());
         const matchDate = isInFilter(n.date_envoi, dateFilter);
         return matchSearch && matchDate;
       }),
@@ -333,7 +367,7 @@ export default function NotificationPanel() {
                 return (
                   <div
                     key={notif.id}
-                    onClick={() => !notif.lu && markAsRead(notif.id)}
+                    onClick={() => !notif.lu && markAsRead(String(notif.id))}
                     className={`flex items-start gap-3 px-4 py-3.5 cursor-pointer transition-colors hover:bg-slate-50
                       ${!notif.lu ? "bg-navin-primary/5" : ""}`}
                   >
@@ -347,7 +381,7 @@ export default function NotificationPanel() {
                       <NotifMessage notif={notif} />
                       <p className="text-slate-400 text-[11px] mt-1 flex items-center gap-1">
                         <Clock size={10} className="text-slate-300" />
-                        {formatExactTime(notif.date_envoi)}
+                        {formatDateHeure(notif.date_envoi)}
                       </p>
                     </div>
 

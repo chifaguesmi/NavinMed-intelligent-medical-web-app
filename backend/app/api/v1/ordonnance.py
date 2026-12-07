@@ -118,6 +118,7 @@ def create_ordonnance(
     for ligne in lignes:
         medicament = get_ligne_value(ligne, "medicament")
         dosage = get_ligne_value(ligne, "dosage")
+        frequence = get_ligne_value(ligne, "frequence")
         duree = get_ligne_value(ligne, "duree")
 
         if not medicament or not str(medicament).strip():
@@ -128,6 +129,7 @@ def create_ordonnance(
                 ordonnance_id=ordonnance.id,
                 medicament=str(medicament).strip(),
                 dosage=str(dosage).strip() if dosage else None,
+                frequence=str(frequence).strip() if frequence else None,
                 duree=duree,
             )
         )
@@ -226,6 +228,7 @@ def update_ordonnance(
         for ligne in nouvelles_lignes:
             medicament = get_ligne_value(ligne, "medicament")
             dosage = get_ligne_value(ligne, "dosage")
+            frequence = get_ligne_value(ligne, "frequence")
             duree = get_ligne_value(ligne, "duree")
 
             if not medicament or not str(medicament).strip():
@@ -236,6 +239,7 @@ def update_ordonnance(
                     ordonnance_id=ordonnance.id,
                     medicament=str(medicament).strip(),
                     dosage=str(dosage).strip() if dosage else None,
+                    frequence=str(frequence).strip() if frequence else None,
                     duree=duree,
                 )
             )
